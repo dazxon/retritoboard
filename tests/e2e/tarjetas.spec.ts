@@ -65,11 +65,17 @@ test('antes de revelar se reordena lo propio y borrar columna avisa el total', a
   // Con la búsqueda se ve 1 tarjeta, pero borrar la columna se lleva las 3
   await admin.getByPlaceholder('Buscar en tarjetas…').fill('Caro')
   await expect(admin.getByText('Primera mía', { exact: true })).toHaveCount(0)
-  let message = ''
-  admin.once('dialog', (d) => {
-    message = d.message()
-    void d.dismiss()
-  })
-  await admin.getByRole('button', { name: 'Borrar columna' }).first().click()
-  await expect.poll(() => message).toBe('¿Borrar "Lo que estuvo bien" y sus 3 tarjetas?')
+  await admin.getByRole('button', { name: 'Eliminar columna' }).first().click()
+  const dialog = admin.getByRole('alertdialog', { name: '¿Eliminar “Lo que estuvo bien”?' })
+  await expect(dialog).toContainText('junto con sus 3 tarjetas')
+  await expect(dialog).toContainText('Con el filtro ves solo 1, pero se eliminan todas.')
+
+  // Si entra otra tarjeta con el diálogo abierto, el número se actualiza
+  await addCard(caro, 0, 'Otra más')
+  await expect(dialog).toContainText('junto con sus 4 tarjetas')
+
+  await dialog.getByRole('button', { name: 'Eliminar columna' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(admin.getByRole('heading', { name: 'Lo que estuvo bien' })).toHaveCount(0)
+  await expect(caro.getByRole('heading', { name: 'Lo que estuvo bien' })).toHaveCount(0)
 })

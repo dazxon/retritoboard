@@ -5,6 +5,7 @@ import './index.css'
 import Home from './routes/Home'
 import Room from './routes/Room'
 import { FeedbackButton } from './components/FeedbackButton'
+import { Toaster } from './components/Toaster'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -14,6 +15,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/room/:roomId" element={<Room />} />
       </Routes>
       <FeedbackButton />
+      <Toaster />
     </HashRouter>
   </StrictMode>,
 )

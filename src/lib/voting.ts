@@ -78,6 +78,12 @@ export async function clearVoting(roomId: string) {
   await updateDoc(doc(db, 'rooms', roomId), { voting: deleteField() })
 }
 
+// Deshacer clearVoting: los votos siguen en cada users/{uid} con su round, así
+// que con volver a poner la votación reaparecen.
+export async function restoreVoting(roomId: string, voting: VotingState) {
+  await updateDoc(doc(db, 'rooms', roomId), { voting })
+}
+
 // Cada uno escribe solo en su users/{uid}, que firestore.rules ya permite.
 export async function castVote(opts: {
   roomId: string

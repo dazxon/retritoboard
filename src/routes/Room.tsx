@@ -22,13 +22,14 @@ import { LogoMark } from '../components/ui/Logo'
 import { Spinner } from '../components/ui/Spinner'
 import { Avatar } from '../components/ui/Avatar'
 import { AdminBadge } from '../components/ui/AdminBadge'
-import { ArrowLeft, Check, Eye, EyeOff, Link2, Plus, Presentation } from 'lucide-react'
+import { ArrowLeft, Check, Eye, EyeOff, Link2, Plus, Presentation, Vote } from 'lucide-react'
 import { getActionablesColumn } from '../lib/columns'
 import {
   castVote,
   clearVoting,
   closeVoting,
   openVoting,
+  restoreVoting,
   sumVotes,
   tallyVotes,
   votesOf,
@@ -40,6 +41,7 @@ import {
   goNext,
   goPrev,
   goTo,
+  isFinished,
   presentersOf,
   setPresentation,
   startState,
@@ -50,6 +52,9 @@ import { ReadyToggle } from '../components/ReadyToggle'
 import { cardCountsByAuthor, setReady } from '../lib/readiness'
 import { ConfettiBurst } from '../components/ConfettiBurst'
 import { isRevealMoment } from '../lib/reveal'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { revoteBody } from '../lib/confirmTexts'
+import { dismissToast, showToast } from '../lib/toast'
 
 type UserWithId = RoomUser & { id: string }
 type CardWithId = Card & { id: string }
@@ -74,6 +79,7 @@ export default function Room() {
   )
   const [joining, setJoining] = useState(false)
   const [copyOk, setCopyOk] = useState(false)
+  const [confirmingRevote, setConfirmingRevote] = useState(false)
   const [editingRoomName, setEditingRoomName] = useState(false)
   const [roomNameDraft, setRoomNameDraft] = useState('')
   const [participants, setParticipants] = useState<UserWithId[]>([])
@@ -347,14 +353,19 @@ export default function Room() {
     }).catch((e) => console.error('castVote failed', e))
   }
 
+  const votesCast = [...voteTotals.values()].reduce((a, b) => a + b, 0)
+
+  // Votar de nuevo descarta los votos anteriores: si hubo alguno, se pregunta
+  function handleVoteButton() {
+    if (voting?.state === 'closed' && votesCast > 0) setConfirmingRevote(true)
+    else handleOpenVoting()
+  }
+
   async function handleOpenVoting() {
     if (!roomId) return
-    if (
-      voting?.state === 'closed' &&
-      !confirm('¿Arrancar otra votación? Los votos de la anterior se descartan.')
-    ) {
-      return
-    }
+    setConfirmingRevote(false)
+    // Deshacer "Quitar votos" pisaría la votación nueva
+    dismissToast('voting')
     try {
       await openVoting(roomId)
     } catch (e) {
@@ -377,11 +388,27 @@ export default function Room() {
   }
 
   async function handleClearVoting() {
-    if (!roomId) return
+    if (!roomId || !voting) return
+    showToast({
+      id: 'voting',
+      message: 'Se quitaron los votos',
+      action: {
+        label: 'Deshacer',
+        onClick: () =>
+          restoreVoting(roomId, voting).catch((e) =>
+            console.error('restoreVoting failed', e),
+          ),
+      },
+    })
     try {
       await clearVoting(roomId)
     } catch (e) {
       console.error('clearVoting failed', e)
+      showToast({
+        id: 'voting',
+        tone: 'error',
+        message: 'No se pudieron quitar los votos. Probá de nuevo.',
+      })
     }
   }
 
@@ -411,12 +438,22 @@ export default function Room() {
   }
 
   function handleStartPresentation() {
+    dismissToast('presentation')
     const uids = presentersOf(cards, actionablesId, []).map((p) => p.uid)
     savePresentation(startState(uids))
   }
 
   function handleEndPresentation() {
-    if (!roomId) return
+    if (!roomId || !presentation) return
+    // La X está al lado de Siguiente: si faltaba gente, que se pueda volver a
+    // la misma ronda (arrancar otra sortea el orden de nuevo)
+    if (presenters.length > 0 && !isFinished(presentation, presenterUids)) {
+      showToast({
+        id: 'presentation',
+        message: 'Saliste de la presentación',
+        action: { label: 'Deshacer', onClick: () => savePresentation(presentation) },
+      })
+    }
     endPresentation(roomId).catch((e) => console.error('endPresentation failed', e))
   }
 
@@ -514,7 +551,7 @@ export default function Room() {
               {isAdmin && room.revealed && (
                 <VotingButton
                   voting={voting}
-                  onOpen={handleOpenVoting}
+                  onOpen={handleVoteButton}
                   onClose={handleCloseVoting}
                 />
               )}
@@ -703,6 +740,17 @@ export default function Room() {
       </div>
       {celebrating && joined && (
         <ConfettiBurst onDone={() => setCelebrating(false)} />
+      )}
+      {confirmingRevote && voting?.state === 'closed' && (
+        <ConfirmDialog
+          icon={<Vote />}
+          title="¿Votar de nuevo?"
+          confirmLabel="Votar de nuevo"
+          onConfirm={handleOpenVoting}
+          onCancel={() => setConfirmingRevote(false)}
+        >
+          <p>{revoteBody(votesCast)}</p>
+        </ConfirmDialog>
       )}
     </div>
   )

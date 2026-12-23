@@ -11,6 +11,9 @@ import { CardView } from './CardView'
 import { ColorPicker } from './ColorPicker'
 import { GiphyPicker } from './GiphyPicker'
 import { ActionablesShare } from './ActionablesShare'
+import { ConfirmDialog } from './ui/ConfirmDialog'
+import { deleteColumnBody } from '../lib/confirmTexts'
+import { showToast } from '../lib/toast'
 import { createCard } from '../lib/cards'
 import { nextOrder } from '../lib/order'
 import { deleteColumn, renameColumn, setColumnColor } from '../lib/columns'
@@ -80,6 +83,7 @@ export function ColumnView({
   const [selectedGif, setSelectedGif] = useState<GiphyGif | null>(null)
   const [showGiphy, setShowGiphy] = useState(false)
   const [showShare, setShowShare] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const gifAnchorRef = useRef<HTMLButtonElement>(null)
   const addingRef = useRef<HTMLTextAreaElement>(null)
 
@@ -161,16 +165,16 @@ export function ColumnView({
   }
 
   async function handleDeleteColumn() {
-    // Con filtro o búsqueda se ven menos, pero se borran todas
-    const count = totalCount
-    const msg = count
-      ? `¿Borrar "${column.title}" y sus ${count} tarjeta${count === 1 ? '' : 's'}?`
-      : `¿Borrar "${column.title}"?`
-    if (!confirm(msg)) return
+    setConfirmingDelete(false)
     try {
       await deleteColumn(roomId, columns, column.id)
     } catch (e) {
       console.error('deleteColumn failed', e)
+      showToast({
+        id: `column:${column.id}`,
+        tone: 'error',
+        message: 'No se pudo eliminar la columna. Probá de nuevo.',
+      })
     }
   }
 
@@ -183,6 +187,8 @@ export function ColumnView({
   }
 
   const canAdd = !!adding.trim() || !!selectedGif
+  // Se recalcula con el diálogo abierto: si entra una tarjeta, el número cambia
+  const deleteBody = deleteColumnBody(totalCount, cards.length)
 
   return (
     <div
@@ -266,10 +272,10 @@ export function ColumnView({
         )}
         {isAdmin && !isActionables && !editingTitle && (
           <IconButton
-            label="Borrar columna"
+            label="Eliminar columna"
             variant="danger"
             size="xs"
-            onClick={handleDeleteColumn}
+            onClick={() => setConfirmingDelete(true)}
             className="pointer-fine:opacity-0 pointer-fine:group-hover/col:opacity-100 focus-visible:opacity-100 -mr-1"
           >
             <Trash2 />
@@ -403,6 +409,22 @@ export function ColumnView({
           cards={shareCards}
           onClose={() => setShowShare(false)}
         />
+      )}
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          tone="danger"
+          icon={<Trash2 />}
+          title={`¿Eliminar “${column.title}”?`}
+          confirmLabel="Eliminar columna"
+          onConfirm={handleDeleteColumn}
+          onCancel={() => setConfirmingDelete(false)}
+        >
+          <p>{deleteBody.main}</p>
+          {deleteBody.filterNote && (
+            <p className="font-medium text-ink">{deleteBody.filterNote}</p>
+          )}
+        </ConfirmDialog>
       )}
     </div>
   )

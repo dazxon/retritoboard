@@ -49,7 +49,7 @@ src/
     types.ts        Room, Column, Card, RoomUser, TimerState
     colors.ts       paleta de 6 con tokens (bg/border/dot/text/stripe/badge) y avatarColor
     rooms.ts        createRoom, joinRoom, heartbeat, setRevealed, setRoomName
-    cards.ts        createCard, updateCard, moveCard, deleteCard (soft), restoreCard
+    cards.ts        createCard, updateCard, moveCard, deleteCard (soft), restoreCard (Deshacer)
     columns.ts      add/rename/delete/setColumnColor (admin only por rules)
     timer.ts        start/pause/reset, endsAt absoluto en server timestamp
     audio.ts        AudioContext sintético (3 beeps), primeAudio() en user gesture
@@ -64,6 +64,8 @@ src/
     readiness.ts    "Estoy listo" de la escritura: tarjetas por autor (sin Accionables), listos/en línea, setReady
     reveal.ts       ceremonia de revelar: demora de la cascada en diagonal, cuándo hay confetti
     reactions.ts    reacciones estilo Slack: agrupar por emoji, toggle, frases de quién reaccionó, rápidos recientes
+    toast.ts        avisos con "Deshacer": showToast/dismissToast, store fuera de React (los dibuja Toaster)
+    confirmTexts.ts textos de confirmaciones y avisos de borrado (plurales, filtro activo)
     useAnchoredPosition.ts  posición fixed de un popover contra su botón (GIF, emojis)
     *.test.ts       tests de la lógica pura (Vitest)
     useAutosizeTextarea.ts  alto del textarea según contenido, scroll pasado el tope
@@ -83,14 +85,15 @@ src/
     ConfettiBurst.tsx confetti corto (canvas) + cartel "¡Tarjetas a la vista!" al revelar; solo cartel con reduced-motion
     ReactionBar.tsx  chips de reacciones (emoji + contador, tocar suma o saca) y botón "+"
     EmojiPicker.tsx  picker completo (frimousse, datos emojibase en español), lazy-load desde ReactionBar
-    ui/              primitivas: Button, IconButton, Banner, Avatar, AdminBadge, Spinner, Logo, FIELD (inputs), PANEL/POPOVER, cx
+    Toaster.tsx      avisos abajo al centro (7 s, no se van con el mouse o el foco encima)
+    ui/              primitivas: Button, IconButton, Dialog, ConfirmDialog, Banner, Avatar, AdminBadge, Spinner, Logo, FIELD (inputs), PANEL/POPOVER, cx
   routes/
     Home.tsx         crear sala
     Room.tsx         subscripciones (room, my-user, participants), banners, layout
 firestore.rules     fuente de verdad de reglas — deploy con `npm run rules:deploy` (auto en cada push)
 tests/
   rules/            firestore.rules contra el emulador (@firebase/rules-unit-testing)
-  e2e/              Playwright en el emulador: retro completa con dos personas y casos borde (reordenar antes de revelar, borrar columna con búsqueda), compartir accionables como imagen y arrastrar tarjetas entre columnas (mouse y touch)
+  e2e/              Playwright en el emulador: retro completa con dos personas y casos borde (reordenar antes de revelar, borrar columna con búsqueda), compartir accionables como imagen, confirmaciones y deshacer, y arrastrar tarjetas entre columnas (mouse y touch)
 deploy/             autodeploy en hanna (script, chequeo de retro activa, units) — ver deploy/README.md
 scripts/
   deploy-rules.mjs  publica firestore.rules via REST API (service account); idempotente
@@ -107,7 +110,8 @@ Todos los tokens viven en `src/index.css` (`:root`/`.dark` + `@theme inline`); e
 - Espaciado: `p-page`/`px-page` (margen de página, 16→24px), `p-panel` (columnas, paneles), `p-card` (tarjetas). El resto con la escala de Tailwind.
 - Radios: `rounded-card` (tarjetas, columnas, paneles) y `rounded-control` (botones, inputs). Sombras: `shadow-card`, `shadow-raised` (hover/arrastre), `shadow-pop` (popovers, modales).
 - Íconos de controles con `lucide-react`; los emojis quedan para contenido (reacciones, banners, pasos de Home).
-- Botones con `ui/Button` (`primary`, `secondary`, `soft`, `ghost`, `dashed`; tamaños `xs`–`lg` con alto fijo, más alto en touch; `pressed` para toggles; el ícono va como hijo y toma el tamaño del botón). Botones solo-ícono con `ui/IconButton` (`label` obligatorio; `ghost`, `secondary`, `danger`; `xs`–`md`).
+- Nunca `confirm`/`alert`/`prompt` del navegador. Si la acción se puede revertir (eliminar tarjeta, quitar votos, salir de la presentación, olvidar sala) se hace directo y se ofrece "Deshacer" con `showToast`; si no (eliminar columna, descartar votos), `ui/ConfirmDialog` con la pregunta, qué se pierde con números reales y el verbo en el botón. Los modales se arman con `ui/Dialog` (`<dialog>` nativo).
+- Botones con `ui/Button` (`primary`, `secondary`, `soft`, `ghost`, `dashed`, `danger` solo para confirmar algo irreversible; tamaños `xs`–`lg` con alto fijo, más alto en touch; `pressed` para toggles; el ícono va como hijo y toma el tamaño del botón). Botones solo-ícono con `ui/IconButton` (`label` obligatorio; `ghost`, `secondary`, `danger`; `xs`–`md`).
 - Inputs y textareas con `FIELD` (o `FIELD_BASE` + fondo/texto propios). No pasar por `className` una clase que pise otra del mismo tipo (`bg-*`, `text-*`): no hay tailwind-merge.
 - Superficies armadas en `ui/surface.ts`: `PANEL` (paneles en página) y `POPOVER` (todo lo que flota, con animación de entrada). Otras primitivas: `Banner` (con `aside`), `Avatar` (color estable por nombre, punto de presencia), `AdminBadge`, `Spinner`, `Logo`/`LogoMark` (mismo dibujo que `public/favicon.svg`).
 - Acciones que se muestran al hover: ocultarlas solo con `pointer-fine:` para que en iPad se vean.
