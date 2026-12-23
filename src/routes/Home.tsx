@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
 import { createRoom } from '../lib/rooms'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { showToast } from '../lib/toast'
 import {
+  addRecentRoom,
   formatRelativeTime,
   getRecentRooms,
   removeRecentRoom,
@@ -48,9 +50,22 @@ export default function Home() {
     }
   }
 
-  function handleForget(roomId: string) {
-    removeRecentRoom(roomId)
+  function handleForget(room: RecentRoom) {
+    removeRecentRoom(room.roomId)
     setRecent(getRecentRooms())
+    // Sin login, esta lista puede ser el único lugar donde quedó el link
+    showToast({
+      id: `room:${room.roomId}`,
+      message: 'Sala olvidada',
+      detail: room.name,
+      action: {
+        label: 'Deshacer',
+        onClick: () => {
+          addRecentRoom(room)
+          setRecent(getRecentRooms())
+        },
+      },
+    })
   }
 
   return (
@@ -156,7 +171,7 @@ export default function Home() {
                     label={`Olvidar ${r.name}`}
                     title="Olvidar de esta lista"
                     variant="danger"
-                    onClick={() => handleForget(r.roomId)}
+                    onClick={() => handleForget(r)}
                     className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus:opacity-100 mr-1"
                   >
                     <X />

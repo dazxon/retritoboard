@@ -10,7 +10,9 @@ import {
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Card } from '../lib/types'
-import { deleteCard, updateCard } from '../lib/cards'
+import { deleteCard, restoreCard, updateCard } from '../lib/cards'
+import { cardDeletedToast } from '../lib/confirmTexts'
+import { showToast } from '../lib/toast'
 import { getColor, type ColorKey } from '../lib/colors'
 import { GiphyPicker } from './GiphyPicker'
 import { ReactionBar } from './ReactionBar'
@@ -157,7 +159,18 @@ export function CardView({
   }
 
   async function handleDelete() {
-    if (!confirm('¿Borrar esta tarjeta?')) return
+    // Sin preguntar: es un soft-delete y se puede deshacer. El aviso sale antes
+    // de esperar a Firestore, que la saca de la vista al instante.
+    const toastId = `card:${card.id}`
+    showToast({
+      id: toastId,
+      ...cardDeletedToast({
+        own: card.authorUid === currentUid,
+        authorName: card.authorName,
+        content: card.content,
+      }),
+      action: { label: 'Deshacer', onClick: () => undoDelete(toastId) },
+    })
     try {
       await deleteCard({
         roomId,
@@ -167,6 +180,21 @@ export function CardView({
       })
     } catch (e) {
       console.error('deleteCard failed', e)
+      showToast({
+        id: toastId,
+        tone: 'error',
+        message: 'No se pudo eliminar la tarjeta. Probá de nuevo.',
+      })
+    }
+  }
+
+  async function undoDelete(toastId: string) {
+    try {
+      await restoreCard({ roomId, cardId: card.id })
+    } catch (e) {
+      console.error('restoreCard failed', e)
+      // P. ej. si mientras tanto eliminaron la columna entera
+      showToast({ id: toastId, tone: 'error', message: 'No se pudo recuperar la tarjeta.' })
     }
   }
 
@@ -320,7 +348,7 @@ export function CardView({
                     <Pencil />
                   </IconButton>
                   <IconButton
-                    label="Borrar"
+                    label="Eliminar"
                     variant="danger"
                     onClick={handleDelete}
                     onPointerDown={stopDrag}

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cx } from './cx'
 
-type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'dashed'
+type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'dashed' | 'danger'
 type Size = 'xs' | 'sm' | 'md' | 'lg'
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -30,6 +30,9 @@ const VARIANT: Record<Variant, string> = {
   // Agregar algo nuevo (p.ej. "+ Columna")
   dashed:
     'border border-dashed border-line-strong text-ink-muted hover:border-primary-400 hover:text-primary-700 hover:bg-primary-50/60 dark:hover:text-primary-200 dark:hover:bg-primary-950/40',
+  // Confirmar algo que no se puede deshacer (ConfirmDialog)
+  danger:
+    'bg-red-600 text-white shadow-sm shadow-red-950/20 hover:bg-red-700 disabled:opacity-50',
 }
 
 const PRESSED =
