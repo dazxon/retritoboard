@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Autodeploy de retritoboard (SPA estática en GitHub Pages, sin GitHub Actions).
 #
-# Corre como agustin desde retritoboard-autodeploy.timer cada 10 min, sobre el checkout de deploy
-# ~/apps/retritoboard (no se edita a mano: PR a main y el timer hace el resto).
+# Corre como agustin lo arranca hanna-deployd (con cada commit y cada 10 min), sobre el checkout de deploy
+# ~/apps/retritoboard (no se edita a mano: PR a main y lo demás es solo).
 #   1. Gate: HEAD vs origin/main + ~/apps/retritoboard.state. Sin cambios y ya publicado, sale.
 #   2. merge --ff-only. Árbol sucio o HEAD divergido: status=pull_failed y exit 4, sin pisar nada.
 #   3. npm ci + npm run build con VITE_GIPHY_API_KEY de ~/.config/retritoboard/build.env.
 #      Sin key, o si el bundle no la trae, no publica (se perdería el botón de GIF).
 #      Un build roto queda anotado (failed=<sha>) y no se reintenta hasta el próximo commit.
 #   4. Si hay una retro en curso (retritoboard-retro-activa: sala con 2+ personas conectadas),
-#      posterga sin tocar nada y el próximo timer reintenta.
+#      posterga sin tocar nada y la próxima pasada reintenta.
 #   5. npm run rules:deploy (idempotente: no-opea si firestore.rules no cambió).
 #   6. Publica dist/ como un commit nuevo en la rama gh-pages (sin tocar el árbol de trabajo)
 #      y espera hasta 5 min a que https://dazxon.github.io/retritoboard/ sirva el bundle nuevo.
 #
-#   retritoboard-autodeploy           # lo que hace el timer
+#   retritoboard-autodeploy           # lo que corre la unit
 #   retritoboard-autodeploy --force   # rearma aunque no haya cambios (respeta la retro en curso)
 #   RB_IGNORE_RETRO=1 retritoboard-autodeploy --force   # publica aunque haya retro (avisar antes)
 #
@@ -41,6 +41,10 @@ log() { echo "[autodeploy] $*"; }
 record() { echo "$(date -u +%FT%TZ) app=retritoboard $*" >> "$LOG_FILE"; log "$*"; }
 state_get() { sed -n "s/^$1=//p" "$STATE" 2>/dev/null || true; }
 state_set() { touch "$STATE"; grep -v "^$1=" "$STATE" > "$STATE.tmp" || true; echo "$1=$2" >> "$STATE.tmp"; mv "$STATE.tmp" "$STATE"; }
+
+# ¿Todo lo que hay entre dos commits no cambia lo que corre (documentación)? Lo contesta la compuerta de server-setup con
+# la lista común y el .deployignore de este repo. Sólo el 10 es un sí: si no está instalada o falla, se deploya.
+sin_efecto() { local rc=0; "${DEPLOY_GATE:-/usr/local/bin/hanna-deploy-gate}" --sin-efecto "$REPO" "$1" "$2" || rc=$?; [[ $rc -eq 10 ]]; }
 # Para los estados que se repiten en cada tick (postergado, sin credenciales): una línea por sha.
 record_once() {
   local key=$1; shift
@@ -63,6 +67,11 @@ if [[ $HEAD_SHA != "$NEW_SHA" ]]; then
 fi
 SHA=$NEW_SHA
 if (( ! force )) && [[ $(state_get deployed) == "$SHA" || $(state_get failed) == "$SHA" ]]; then
+  exit 0
+fi
+# Lo nuevo es sólo documentación: no se deploya, y `deployed` sigue diciendo lo último que se deployó de verdad (la
+# próxima pasada compara desde ahí, así que un commit de código no puede quedar escondido).
+if (( ! force )) && sin_efecto "$(state_get deployed)" "$SHA"; then
   exit 0
 fi
 
