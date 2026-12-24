@@ -1,0 +1,5 @@
+# Qué no dispara un deploy de esta app y cómo la llama hanna-deployd (server-setup/deployd/README.md). Se suma a la lista
+# común (`ignorar` de deployd/policy.toml) y gana sobre ella. Qué rige: `deployd politica retritoboard [ruta...]`.
+
+# Cada 10 min: reintenta lo que postergó por una retro en curso.
+@siempre 10m
