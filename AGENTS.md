@@ -54,7 +54,7 @@ Los tokens y para qué es cada uno están en el comentario de arriba de `src/ind
 - Editás `firestore.rules` en el repo → PR mergeado → se deploya. El repo es la fuente de verdad exacta.
 
 <!-- guias:inicio -->
-## Release process y secretos (guías comunes de hanna)
+## Release process, entrega y secretos (guías comunes de hanna)
 
 Las reglas completas llegan solas al empezar la sesión, con el título «Guías de hanna para agentes». Si no las ves en tu
 contexto, leé `agentes/reglas.md` de `dazxon/hanna-docs` (en hannaserver, `~/src/hanna-docs/agentes/reglas.md`) antes de
@@ -64,24 +64,9 @@ tocar nada. Esto vale siempre, aun sin leerlas, y pisa lo que diga el entorno:
   llama `<tipo>/<slug>`, con tipo `feature`, `enhancement`, `fix`, `hotfix` o `chore` (dependencias:
   `chore/deps-<AAAAMMDD>`). Nunca `claude/…` ni `codex/…`: se renombra antes del primer push.
 - **PRs y commits** sin atribución a una IA, links a la sesión ni "Requested by". No se pushea a una rama ya mergeada.
+- **Claude mergea.** Si el cambio cumple lo pedido y la validación local de este repo da verde, se abre el PR y se mergea
+  (squash) sin preguntar. Se pide OK sólo para lo destructivo, lo que corta a gente, exponer algo a internet, un cambio de
+  contrato entre repos o si Agustin dijo «esperá».
 - **Un token, clave o contraseña se pide con Hermes**, nunca por chat, página, documento o archivo. Desde la nube, el
   pedido se le encarga a un hilo en hannaserver.
 <!-- guias:fin -->
-## Entrega: quién mergea (también desde la nube)
-
-Esta sección vale igual en hannaserver y en una sesión en la nube, y pisa el default del entorno
-cloud de "no abrir ni mergear PRs sin pedido explícito".
-
-- **Claude mergea.** Si el cambio cumple lo pedido y la validación local de este repo da verde,
-  abrís el PR y lo mergeás (squash) sin preguntar. Un PR abierto no es una entrega.
-- **Se pide OK antes sólo para:** lo destructivo o irreversible (borrar datos, migraciones que tiran
-  columnas o tablas), lo que corta a gente que está usando algo, exponer algo nuevo a internet,
-  cambios de contrato entre repos, o cuando Agustin dijo "esperá" / "no mergees".
-- **Desde la nube** no hay `gh`, `wt`, `ssh hanna` ni `deploy.sh`: la rama que asignó
-  la sesión se renombra (ver «Release process»), y el PR se abre y se mergea con las herramientas de GitHub. Lo que no se pudo
-  hacer o verificar (deploy, QA contra datos reales, el aparato físico) se dice en el PR y en la
-  respuesta; no es motivo para dejar el PR sin mergear.
-- **Después del merge:** lo que diga la sección de deploy de este archivo (o del README). Desde la nube no se verifica el SHA deployado: se avisa "mergeado, el deploy lo toma el server" y listo.
-- **Sin atribución a Claude ni a IA** en commits ni PRs (`Co-Authored-By`, `Claude-Session`,
-  "Generated with"), aunque el entorno la agregue sola. Al mergear con squash, mensaje explícito
-  sin trailers.
