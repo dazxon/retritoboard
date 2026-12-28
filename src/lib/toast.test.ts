@@ -18,6 +18,12 @@ describe('addToast', () => {
     expect(list).toHaveLength(MAX_TOASTS)
     expect(list[0].id).toBe('t1')
   })
+
+  it('los sticky no se van por el tope', () => {
+    let list: Toast[] = [{ ...t('fijo', 100), sticky: true }]
+    for (let i = 0; i <= MAX_TOASTS; i++) list = addToast(list, t(`t${i}`, i))
+    expect(list.map((x) => x.id)).toEqual(['fijo', 't1', 't2', 't3'])
+  })
 })
 
 describe('store', () => {

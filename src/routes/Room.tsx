@@ -5,6 +5,7 @@ import { useAuth } from '../lib/useAuth'
 import { db } from '../lib/firebase'
 import { heartbeat, joinRoom, setRevealed, setRoomName } from '../lib/rooms'
 import { addColumn } from '../lib/columns'
+import { roomStatus, type RoomStatus } from '../lib/connection'
 import type { Card, PresentationState, Room as RoomType, RoomUser } from '../lib/types'
 import { Board } from '../components/Board'
 import { Participants } from '../components/Participants'
@@ -70,8 +71,8 @@ export default function Room() {
   // rechazaban y la sala quedaba vacia para siempre
   const uid = user?.uid
   const [room, setRoom] = useState<RoomType | null>(null)
-  const [roomLoading, setRoomLoading] = useState(true)
-  const [roomMissing, setRoomMissing] = useState(false)
+  const [status, setStatus] = useState<RoomStatus>('loading')
+  const [offline, setOffline] = useState(false)
   const [joined, setJoined] = useState(false)
   const [myName, setMyName] = useState<string>('')
   const [name, setName] = useState(
@@ -131,18 +132,18 @@ export default function Room() {
     if (!roomId || !uid) return
     const unsub = onSnapshot(
       doc(db, 'rooms', roomId),
+      // Con los cambios de metadata avisa también cuando se corta la conexión
+      // y cuando vuelve, aunque la sala no haya cambiado
+      { includeMetadataChanges: true },
       (snap) => {
-        if (snap.exists()) {
-          setRoom(snap.data() as RoomType)
-          setRoomMissing(false)
-        } else {
-          setRoomMissing(true)
-        }
-        setRoomLoading(false)
+        const { fromCache } = snap.metadata
+        if (snap.exists()) setRoom(snap.data() as RoomType)
+        setStatus(roomStatus({ exists: snap.exists(), fromCache }))
+        setOffline(fromCache)
       },
       (err) => {
         console.error('Room subscribe error', err)
-        setRoomLoading(false)
+        setStatus('found')
       },
     )
     return unsub
@@ -153,6 +154,8 @@ export default function Room() {
     const unsub = onSnapshot(
       doc(db, 'rooms', roomId, 'users', user.uid),
       (snap) => {
+        // Sin conexión no se sabe: no volver a pedirle el nombre a quien ya entró
+        if (!snap.exists() && snap.metadata.fromCache) return
         setJoined(snap.exists())
         if (snap.exists()) {
           const data = snap.data() as RoomUser
@@ -210,6 +213,20 @@ export default function Room() {
       isAdmin: user.uid === room.createdBy,
     })
   }, [joined, roomId, room, user])
+
+  // Aviso fijo mientras no hay conexión con la sala abierta
+  const showOffline = offline && status === 'found'
+  useEffect(() => {
+    if (!showOffline) return
+    showToast({
+      id: 'offline',
+      sticky: true,
+      tone: 'error',
+      message: 'Sin conexión',
+      detail: 'No ves lo nuevo de los demás. Lo que agregues se manda cuando vuelva.',
+    })
+    return () => dismissToast('offline')
+  }, [showOffline])
 
   // Heartbeat de presencia cada 30s mientras estes joined
   useEffect(() => {
@@ -294,7 +311,9 @@ export default function Room() {
     }
   }
 
-  if (authLoading || roomLoading) {
+  const unreachable = status === 'unreachable' || (!authLoading && !user)
+
+  if (!unreachable && (authLoading || status === 'loading')) {
     return (
       <div className="min-h-full flex items-center justify-center gap-2.5 text-sm text-ink-muted">
         <Spinner className="text-primary-500" />
@@ -303,7 +322,28 @@ export default function Room() {
     )
   }
 
-  if (roomMissing) {
+  if (unreachable) {
+    return (
+      <div className="min-h-full flex items-center justify-center p-page">
+        <div
+          role="status"
+          className={cx(PANEL, 'max-w-sm w-full p-8 text-center flex flex-col items-center gap-3')}
+        >
+          <span className="text-4xl" aria-hidden>📡</span>
+          <h1 className="font-display text-title font-bold">No hay conexión</h1>
+          <p className="text-sm text-ink-muted">
+            No pudimos cargar la sala. Se abre sola apenas vuelva la señal.
+          </p>
+          <span className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
+            <Spinner className="text-primary-500" />
+            Reintentando…
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  if (status === 'missing') {
     return (
       <div className="min-h-full flex items-center justify-center p-page">
         <div className={cx(PANEL, 'max-w-sm w-full p-8 text-center flex flex-col items-center gap-3')}>

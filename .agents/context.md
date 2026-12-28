@@ -28,6 +28,7 @@ Sitio estático público en GitHub Pages; los datos están en Firebase (Firestor
 ## Datos y seguridad
 
 - Firestore guarda nombres, tarjetas y feedback; nada de eso se copia al repo.
+- Lo que se está escribiendo y las tarjetas sin confirmar quedan en el `localStorage` de cada uno (`src/lib/drafts.ts`) y se borran al llegar a Firestore. Firestore va sin caché en disco.
 - La config web de Firebase en `src/lib/firebase.ts` es pública por diseño. La service account no entra al repo.
 
 ## Lo de afuera

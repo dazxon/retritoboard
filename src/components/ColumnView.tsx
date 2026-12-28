@@ -1,5 +1,5 @@
 import { revealDelay } from '../lib/reveal'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   SortableContext,
   useSortable,
@@ -15,6 +15,7 @@ import { ConfirmDialog } from './ui/ConfirmDialog'
 import { deleteColumnBody } from '../lib/confirmTexts'
 import { showToast } from '../lib/toast'
 import { createCard } from '../lib/cards'
+import { restoreDraft, saveDraft, trackPending } from '../lib/drafts'
 import { nextOrder } from '../lib/order'
 import { deleteColumn, renameColumn, setColumnColor } from '../lib/columns'
 import { getColor, type ColorKey } from '../lib/colors'
@@ -77,7 +78,7 @@ export function ColumnView({
   columnIndex = 0,
   dropTarget = false,
 }: Props) {
-  const [adding, setAdding] = useState('')
+  const [adding, setAdding] = useState(() => restoreDraft(roomId, column.id))
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(column.title)
   const [selectedGif, setSelectedGif] = useState<GiphyGif | null>(null)
@@ -88,6 +89,8 @@ export function ColumnView({
   const addingRef = useRef<HTMLTextAreaElement>(null)
 
   useAutosizeTextarea(addingRef, adding, 320)
+
+  useEffect(() => saveDraft(roomId, column.id, adding), [roomId, column.id, adding])
 
   const colorKey: ColorKey = column.color ?? 'slate'
   const colors = getColor(colorKey)
@@ -123,6 +126,7 @@ export function ColumnView({
     // después del Enter se borraba al confirmar, y un doble Enter duplicaba
     setAdding('')
     setSelectedGif(null)
+    const settled = trackPending(roomId, column.id, text)
     try {
       await createCard({
         roomId,
@@ -139,6 +143,8 @@ export function ColumnView({
       // Devolver el texto para no perderlo, salvo que ya estés escribiendo otra
       setAdding((cur) => cur || text)
       setSelectedGif((cur) => cur ?? gif)
+    } finally {
+      settled()
     }
   }
 
