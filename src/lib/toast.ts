@@ -10,15 +10,20 @@ export type ToastInput = {
   detail?: string
   tone?: 'neutral' | 'error'
   action?: { label: string; onClick: () => void }
+  // No se va solo: queda hasta cerrarlo o llamar a dismissToast (p. ej. mientras
+  // no hay conexión)
+  sticky?: boolean
 }
 // key cambia en cada aviso, aunque repita id: así arranca de nuevo su tiempo
 export type Toast = ToastInput & { key: number }
 
-// Con más, se va el más viejo
+// Con más, se va el más viejo (los sticky no cuentan)
 export const MAX_TOASTS = 3
 
 export function addToast(list: Toast[], toast: Toast): Toast[] {
-  return [...list.filter((t) => t.id !== toast.id), toast].slice(-MAX_TOASTS)
+  const next = [...list.filter((t) => t.id !== toast.id), toast]
+  const extra = next.filter((t) => !t.sticky).slice(0, -MAX_TOASTS)
+  return next.filter((t) => !extra.includes(t))
 }
 
 let toasts: Toast[] = []

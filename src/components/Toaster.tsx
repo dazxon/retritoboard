@@ -21,14 +21,14 @@ export function Toaster() {
 }
 
 function ToastItem({ toast }: { toast: Toast }) {
-  const { id, message, detail, tone, action } = toast
+  const { id, message, detail, tone, action, sticky } = toast
   // Con el mouse o el foco encima no se va
   const [held, setHeld] = useState(false)
   useEffect(() => {
-    if (held) return
+    if (held || sticky) return
     const t = setTimeout(() => dismissToast(id), DURATION_MS)
     return () => clearTimeout(t)
-  }, [held, id])
+  }, [held, id, sticky])
 
   const button =
     'shrink-0 inline-flex items-center justify-center rounded-control h-9 pointer-coarse:h-10 transition hover:bg-surface/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
@@ -49,8 +49,18 @@ function ToastItem({ toast }: { toast: Toast }) {
         />
       )}
       <div className="min-w-0 flex-1 text-sm">
-        <p className={cx('font-medium', detail && 'truncate')}>{message}</p>
-        {detail && <p className="text-meta opacity-70 truncate">{detail}</p>}
+        <p className={cx('font-medium', detail && !sticky && 'truncate')}>{message}</p>
+        {detail && (
+          <p
+            className={cx(
+              'text-meta opacity-70',
+              // Con el celular acostado sobra poco alto y este no se va solo
+              sticky ? '[@media(max-height:480px)]:hidden' : 'truncate',
+            )}
+          >
+            {detail}
+          </p>
+        )}
       </div>
       {action && (
         <button
