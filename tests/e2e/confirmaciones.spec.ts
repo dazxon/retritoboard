@@ -90,7 +90,8 @@ test('votos y presentación: deshacer, y confirmar antes de votar de nuevo', asy
   await page.getByRole('button', { name: 'Salir de la presentación' }).click()
 
   await page.getByRole('button', { name: 'Votar', exact: true }).click()
-  await page.getByRole('button', { name: /^(Votar|Sumar)/ }).last().click()
+  // El de la tarjeta: con un nombre suelto caía en el del encabezado, que cierra la votación
+  await page.getByTitle('Votar esta tarjeta').click()
   await expect(page.getByText('4 de 5')).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar votación' }).click()
 

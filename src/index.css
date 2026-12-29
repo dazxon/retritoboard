@@ -2,6 +2,12 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/plus-jakarta-sans";
 @custom-variant dark (&:where(.dark, .dark *));
+/* Celular, parado o acostado. En sync con src/lib/usePhone.ts */
+@custom-variant phone {
+  @media (max-width: 639px), ((pointer: coarse) and (max-height: 480px)) {
+    @slot;
+  }
+}
 
 /* Design tokens. Usar estos nombres en vez de colores, tamaños o sombras
    sueltos (convenciones en CLAUDE.md, "UI: tokens y componentes base"):
@@ -218,6 +224,12 @@ input[type="number"] {
   animation: pop-in 0.16s ease-out both;
 }
 
+/* En celular los modales suben desde abajo */
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@media (max-width: 639px), ((pointer: coarse) and (max-height: 480px)) {
+  .modal { animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+
 /* Fondo de los modales (ui/Dialog) */
 @keyframes backdrop-in { from { opacity: 0; } }
 .modal::backdrop {
@@ -316,7 +328,7 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   /* El cartel queda quieto (se va al desmontarse) */
   .animate-reveal-toast { animation: none !important; }
-  .modal::backdrop { animation: none; }
+  .modal, .modal::backdrop { animation: none !important; }
   [class*="card-out-"],
   [class*="card-in-"],
   .animate-card-reveal,

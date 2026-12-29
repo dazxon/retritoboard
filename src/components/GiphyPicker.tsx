@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useState, type RefObject } from 'react'
 import { searchGifs, type GiphyGif } from '../lib/giphy'
-import { useAnchoredPosition } from '../lib/useAnchoredPosition'
-import { useDismiss } from '../lib/useDismiss'
 import { FIELD_BASE } from './ui/field'
 import { IconButton } from './ui/IconButton'
 import { cx } from './ui/cx'
-import { POPOVER } from './ui/surface'
+import { Picker } from './ui/Picker'
 import { Spinner } from './ui/Spinner'
 import { Search, X } from 'lucide-react'
 
@@ -17,20 +14,14 @@ type Props = {
   onClose: () => void
 }
 
-const PICKER_WIDTH = 320
-const PICKER_MAX_HEIGHT = 420
+const WIDTH = 320
+const HEIGHT = 420
 
 export function GiphyPicker({ anchorRef, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<GiphyGif[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const ref = useRef<HTMLDivElement>(null)
-
-  const pos = useAnchoredPosition(anchorRef, PICKER_WIDTH, PICKER_MAX_HEIGHT)
-
-  // Tap/click afuera o Escape cierra
-  useDismiss([ref, anchorRef], onClose)
 
   // Search con debounce
   useEffect(() => {
@@ -57,19 +48,13 @@ export function GiphyPicker({ anchorRef, onSelect, onClose }: Props) {
     }
   }, [query])
 
-  if (!pos) return null
-
-  return createPortal(
-    <div
-      ref={ref}
-      className={cx(POPOVER, 'fixed z-50 p-3 flex flex-col')}
-      style={{
-        top: pos.top,
-        bottom: pos.bottom,
-        left: pos.left,
-        width: PICKER_WIDTH,
-        maxHeight: PICKER_MAX_HEIGHT,
-      }}
+  return (
+    <Picker
+      anchorRef={anchorRef}
+      label="Elegir GIF"
+      width={WIDTH}
+      height={HEIGHT}
+      onClose={onClose}
     >
       <div className="flex items-center gap-1.5 mb-2.5 flex-shrink-0">
         <div className="relative flex-1">
@@ -141,7 +126,6 @@ export function GiphyPicker({ anchorRef, onSelect, onClose }: Props) {
       <p className="text-meta text-ink-subtle text-center mt-2.5 flex-shrink-0">
         Powered by GIPHY
       </p>
-    </div>,
-    document.body,
+    </Picker>
   )
 }

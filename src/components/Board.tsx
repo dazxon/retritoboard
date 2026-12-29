@@ -35,6 +35,7 @@ import { dropOrder, nextOrder } from '../lib/order'
 import { getActionablesColumn, setColumns } from '../lib/columns'
 import { cardVoteProps, type BoardVoting } from '../lib/voting'
 import { useFilterTransition } from '../lib/useFilterTransition'
+import { useKeepPlace } from '../lib/useKeepPlace'
 
 type CardWithId = Card & { id: string }
 
@@ -216,6 +217,7 @@ export function Board({
   useLayoutEffect(() => {
     if (scrollerRef.current) scrollerRef.current.scrollTop = 0
   }, [appliedUids])
+  useKeepPlace(roomId, scrollerRef, cards.length > 0)
   const [visibleColId, setVisibleColId] = useState<string | null>(null)
   const activeColId = visibleColId ?? sortedColumns[0]?.id
 

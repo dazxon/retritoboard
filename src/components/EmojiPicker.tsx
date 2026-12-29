@@ -1,13 +1,10 @@
-import { useRef, useState, type RefObject, type SyntheticEvent } from 'react'
-import { createPortal } from 'react-dom'
-import { EmojiPicker as Picker, type SkinTone } from 'frimousse'
+import { useState, type RefObject } from 'react'
+import { EmojiPicker as Emojis, type SkinTone } from 'frimousse'
 import { Search } from 'lucide-react'
 import { getRecentEmojis, isSameEmoji, quickEmojis } from '../lib/reactions'
-import { useAnchoredPosition } from '../lib/useAnchoredPosition'
-import { useDismiss } from '../lib/useDismiss'
 import { FIELD_BASE } from './ui/field'
 import { cx } from './ui/cx'
-import { POPOVER } from './ui/surface'
+import { Picker } from './ui/Picker'
 import { Spinner } from './ui/Spinner'
 
 // Picker completo de emojis para reaccionar. Se carga con lazy() desde
@@ -24,7 +21,7 @@ type Props = {
 }
 
 const COLUMNS = 8
-const MAX_WIDTH = 320
+const WIDTH = 320
 const HEIGHT = 380
 const SKIN_KEY = 'retritoboard:skin-tone'
 const SKIN_TONES: SkinTone[] = ['none', 'light', 'medium-light', 'medium', 'medium-dark', 'dark']
@@ -44,18 +41,9 @@ function readSkinTone(): SkinTone {
 // En touch el teclado taparía el picker: el foco va a la búsqueda solo con mouse
 const finePointer = () => window.matchMedia?.('(pointer: fine)').matches ?? true
 
-// Que tocar o scrollear el picker no arranque el drag de la tarjeta de abajo
-// (los eventos de React suben por el portal hasta el sortable).
-const stop = (e: SyntheticEvent) => e.stopPropagation()
-
 export default function EmojiPicker({ anchorRef, mine, onSelect, onClose }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
   const [skinTone, setSkinTone] = useState<SkinTone>(readSkinTone)
   const [quick] = useState(() => quickEmojis(getRecentEmojis()))
-  const width = Math.min(MAX_WIDTH, window.innerWidth - 16)
-  const pos = useAnchoredPosition(anchorRef, width, HEIGHT)
-
-  useDismiss([ref, anchorRef], onClose)
 
   const isMine = (emoji: string) => mine.some((m) => isSameEmoji(m, emoji))
 
@@ -68,24 +56,15 @@ export default function EmojiPicker({ anchorRef, mine, onSelect, onClose }: Prop
     }
   }
 
-  if (!pos) return null
-
-  return createPortal(
-    <div
-      ref={ref}
-      className={cx(POPOVER, 'fixed z-50 p-3 flex flex-col')}
-      style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width, height: HEIGHT }}
-      onPointerDown={stop}
-      onMouseDown={stop}
-      onTouchStart={stop}
-      onKeyDown={(e) => {
-        stop(e)
-        if (e.key === 'Escape') onClose()
-      }}
-      role="dialog"
-      aria-label="Elegir reacción"
+  return (
+    <Picker
+      anchorRef={anchorRef}
+      label="Elegir reacción"
+      width={WIDTH}
+      height={HEIGHT}
+      onClose={onClose}
     >
-      <Picker.Root
+      <Emojis.Root
         locale="es"
         emojibaseUrl={`${import.meta.env.BASE_URL}emojibase`}
         columns={COLUMNS}
@@ -99,14 +78,14 @@ export default function EmojiPicker({ anchorRef, mine, onSelect, onClose }: Prop
               className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-ink-subtle pointer-events-none"
               aria-hidden
             />
-            <Picker.Search
+            <Emojis.Search
               placeholder="Buscar emoji…"
               autoFocus={finePointer()}
               aria-label="Buscar emoji"
               className={cx(FIELD_BASE, 'w-full h-9 pl-8 pr-3 text-sm bg-surface-muted text-ink')}
             />
           </div>
-          <Picker.SkinTone>
+          <Emojis.SkinTone>
             {({ skinToneVariations }) => {
               const i = SKIN_TONES.indexOf(skinTone)
               const current = skinToneVariations.find((v) => v.skinTone === skinTone)
@@ -122,7 +101,7 @@ export default function EmojiPicker({ anchorRef, mine, onSelect, onClose }: Prop
                 </button>
               )
             }}
-          </Picker.SkinTone>
+          </Emojis.SkinTone>
         </div>
 
         <div className="flex-shrink-0 mb-1.5" role="group" aria-label="Rápidos">
@@ -146,16 +125,16 @@ export default function EmojiPicker({ anchorRef, mine, onSelect, onClose }: Prop
           <div className="mt-1.5 border-t border-line" />
         </div>
 
-        <Picker.Viewport className="relative flex-1 min-h-0 outline-none -mx-1 px-1">
-          <Picker.Loading className="absolute inset-0 flex items-center justify-center gap-2 text-meta text-ink-subtle">
+        <Emojis.Viewport className="relative flex-1 min-h-0 outline-none -mx-1 px-1">
+          <Emojis.Loading className="absolute inset-0 flex items-center justify-center gap-2 text-meta text-ink-subtle">
             <Spinner />
             Cargando emojis…
-          </Picker.Loading>
-          <Picker.Empty className="absolute inset-0 flex items-center justify-center text-meta text-ink-subtle text-center px-4">
+          </Emojis.Loading>
+          <Emojis.Empty className="absolute inset-0 flex items-center justify-center text-meta text-ink-subtle text-center px-4">
             {({ search }) => <>Ningún emoji para “{search}”. Probá con otra palabra.</>}
-          </Picker.Empty>
-          <Picker.List
-            className="select-none pb-1"
+          </Emojis.Empty>
+          <Emojis.List
+            className="w-full select-none pb-1"
             components={{
               CategoryHeader: ({ category, ...props }) => (
                 <div {...props} className="eyebrow bg-surface pt-2 pb-1 px-0.5 text-ink-subtle">
@@ -163,7 +142,12 @@ export default function EmojiPicker({ anchorRef, mine, onSelect, onClose }: Prop
                 </div>
               ),
               Row: ({ children, ...props }) => (
-                <div {...props} className="grid grid-cols-8">
+                <div
+                  {...props}
+                  className="grid grid-cols-8"
+                  // La librería la pone en flex: así ocupa todo el ancho
+                  style={{ ...props.style, display: 'grid' }}
+                >
                   {children}
                 </div>
               ),
@@ -183,9 +167,8 @@ export default function EmojiPicker({ anchorRef, mine, onSelect, onClose }: Prop
               ),
             }}
           />
-        </Picker.Viewport>
-      </Picker.Root>
-    </div>,
-    document.body,
+        </Emojis.Viewport>
+      </Emojis.Root>
+    </Picker>
   )
 }
