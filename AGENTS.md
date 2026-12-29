@@ -34,7 +34,7 @@ Los tokens y para qué es cada uno están en el comentario de arriba de `src/ind
 - Color de marca con `primary-*`, no `violet-*`; superficies y texto con los tokens, no `slate-*` ni `bg-white`. La paleta de columnas y avatares es aparte (`src/lib/colors.ts`).
 - Texto mínimo `text-meta`: nada de `text-[10px]` salvo la inicial del `Avatar`. Rótulos en mayúscula con la utilidad `eyebrow`.
 - Íconos de controles con `lucide-react`; los emojis quedan para contenido.
-- Nunca `confirm`, `alert` ni `prompt` del navegador. Lo reversible se hace directo y ofrece «Deshacer» (`showToast`); lo irreversible usa `ui/ConfirmDialog`, con qué se pierde en números reales y el verbo en el botón. Los modales van sobre `ui/Dialog`.
+- Nunca `confirm`, `alert` ni `prompt` del navegador. Lo reversible se hace directo y ofrece «Deshacer» (`showToast`); lo irreversible usa `ui/ConfirmDialog`, con qué se pierde en números reales y el verbo en el botón. Los modales van sobre `ui/Dialog` y las opciones que abre un botón sobre `ui/Picker`: en celular son hojas que suben desde abajo y se cierran con «atrás» o con el dedo.
 - Botones con `ui/Button` (`danger` sólo para confirmar algo irreversible) o `ui/IconButton`; inputs con `FIELD` o `FIELD_BASE`; paneles y lo que flota con `PANEL` y `POPOVER` (`ui/surface.ts`).
 - No hay tailwind-merge: no pasar por `className` una clase que pise otra del mismo tipo (`bg-*`, `text-*`).
 - Las acciones que aparecen al hover se ocultan sólo con `pointer-fine:`, para que en iPad se vean.

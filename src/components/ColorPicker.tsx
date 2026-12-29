@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { COLOR_KEYS, COLOR_LABELS, COLORS, type ColorKey } from '../lib/colors'
 import { useDismiss } from '../lib/useDismiss'
+import { usePhone } from '../lib/usePhone'
+import { Dialog } from './ui/Dialog'
 import { POPOVER } from './ui/surface'
 import { cx } from './ui/cx'
 
@@ -14,7 +16,9 @@ export function ColorPicker({ value, onChange, disabled }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
-  useDismiss(ref, () => setOpen(false), open)
+  const phone = usePhone()
+
+  useDismiss(ref, () => setOpen(false), open && !phone)
 
   if (disabled) {
     return (
@@ -24,6 +28,25 @@ export function ColorPicker({ value, onChange, disabled }: Props) {
       />
     )
   }
+
+  const options = COLOR_KEYS.map((k) => (
+    <button
+      key={k}
+      type="button"
+      onClick={() => {
+        onChange(k)
+        setOpen(false)
+      }}
+      className={cx(
+        'size-6 phone:size-11 rounded-full transition',
+        COLORS[k].dot,
+        k === value ? 'ring-2 ring-offset-2 ring-ink ring-offset-surface' : 'hover:scale-110',
+      )}
+      aria-label={COLOR_LABELS[k]}
+      aria-pressed={k === value}
+      title={COLOR_LABELS[k]}
+    />
+  ))
 
   return (
     <div ref={ref} className="relative flex-shrink-0">
@@ -37,29 +60,13 @@ export function ColorPicker({ value, onChange, disabled }: Props) {
       >
         <span className={`size-2.5 rounded-full ${COLORS[value].dot}`} />
       </button>
-      {open && (
-        <div className={cx(POPOVER, 'absolute top-8 -left-2 z-20 flex gap-2 p-2.5')}>
-          {COLOR_KEYS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                onChange(k)
-                setOpen(false)
-              }}
-              className={cx(
-                'size-6 rounded-full transition',
-                COLORS[k].dot,
-                k === value
-                  ? 'ring-2 ring-offset-2 ring-ink ring-offset-surface'
-                  : 'hover:scale-110',
-              )}
-              aria-label={COLOR_LABELS[k]}
-              aria-pressed={k === value}
-              title={COLOR_LABELS[k]}
-            />
-          ))}
-        </div>
+      {open && phone && (
+        <Dialog label="Color de la columna" onClose={() => setOpen(false)} className="max-w-md">
+          <div className="px-5 pt-2 pb-6 flex flex-wrap justify-center gap-4">{options}</div>
+        </Dialog>
+      )}
+      {open && !phone && (
+        <div className={cx(POPOVER, 'absolute top-8 -left-2 z-20 flex gap-2 p-2.5')}>{options}</div>
       )}
     </div>
   )
