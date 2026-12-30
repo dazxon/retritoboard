@@ -38,6 +38,7 @@ Los tokens y para qué es cada uno están en el comentario de arriba de `src/ind
 - Botones con `ui/Button` (`danger` sólo para confirmar algo irreversible) o `ui/IconButton`; inputs con `FIELD` o `FIELD_BASE`; paneles y lo que flota con `PANEL` y `POPOVER` (`ui/surface.ts`).
 - No hay tailwind-merge: no pasar por `className` una clase que pise otra del mismo tipo (`bg-*`, `text-*`).
 - Tamaños: `phone:` es el celular parado o acostado, `flat:` sólo acostado y `desk:` iPad y compu, donde la sala ocupa justo la pantalla. El alto y el scroll de la sala van con `desk:`, no con `md:` (acostado también es `md`). En JS, `usePhone` y `usePhoneUpright`. Parado, los controles van en la barra de abajo (`Board`), que deja su alto en `--dock`.
+- Con el dedo (`useTouch`, también iPad), editar y borrar van en `ui/ActionMenu`: un botón de 44 px que abre las opciones con su nombre. Con mouse siguen sueltas.
 - Las acciones que aparecen al hover se ocultan sólo con `pointer-fine:`, para que en iPad se vean.
 
 ## Permisos (firestore.rules)

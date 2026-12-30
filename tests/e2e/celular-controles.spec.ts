@@ -87,3 +87,33 @@ test('los participantes suben desde abajo y elegir uno filtra', async ({ page })
   await expect(sheet).toHaveCount(0)
   await expect(page.getByTitle('Quitar filtro de Ana')).toBeVisible()
 })
+
+test('editar y eliminar una tarjeta no quedan pegados', async ({ page }) => {
+  await room(page, 2)
+  const options = page.getByRole('button', { name: 'Opciones de la tarjeta', exact: true })
+  const copy = page.getByRole('button', { name: 'Copiar a accionables', exact: true })
+  for (const button of [options.first(), copy.first()]) {
+    const box = (await button.boundingBox())!
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  }
+  // Eliminar no está suelto en la tarjeta: hay que abrir las opciones
+  await expect(page.getByRole('button', { name: 'Eliminar', exact: true })).toHaveCount(0)
+
+  await options.first().tap()
+  const sheet = page.getByRole('dialog', { name: 'Opciones de la tarjeta', exact: true })
+  await sheet.getByRole('button', { name: 'Editar' }).tap()
+  await expect(sheet).toHaveCount(0)
+  const editor = page.getByRole('textbox', { name: 'Editar tarjeta' })
+  await expect(editor).toBeFocused()
+  await editor.fill('Tarjeta corregida')
+  await page.getByRole('button', { name: 'Guardar' }).tap()
+  await expect(editor).toHaveCount(0)
+
+  // Sin el aviso, que también la nombra
+  const card = page.locator('[data-column-cards]').getByText('Tarjeta corregida')
+  await options.first().tap()
+  await sheet.getByRole('button', { name: 'Eliminar' }).tap()
+  await expect(card).toHaveCount(0)
+  await page.getByRole('button', { name: 'Deshacer' }).tap()
+  await expect(card).toBeVisible()
+})
