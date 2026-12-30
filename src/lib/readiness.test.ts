@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// readiness.ts importa el SDK para la escritura; aca solo se prueba la logica
-vi.mock('./firebase', () => ({ db: {} }))
-const { cardCountsByAuthor, isOnlineAt, readySummary, ONLINE_WINDOW_MS } =
+// Se falsea sólo el borde (Firestore): se mira qué se escribe y dónde.
+const calls = vi.hoisted(() => ({ update: [] as unknown[][] }))
+vi.mock('./firebase', () => ({ db: 'DB' }))
+vi.mock('firebase/firestore', () => ({
+  doc: (_db: unknown, ...path: string[]) => ({ path: path.join('/') }),
+  updateDoc: async (...a: unknown[]) => void calls.update.push(a),
+  deleteField: () => 'DELETE_FIELD',
+}))
+const { cardCountsByAuthor, isOnlineAt, readySummary, setReady, ONLINE_WINDOW_MS } =
   await import('./readiness')
 
 describe('isOnlineAt', () => {
@@ -52,5 +58,18 @@ describe('readySummary', () => {
   })
   it('sala vacía', () => {
     expect(readySummary([])).toEqual({ ready: 0, total: 0 })
+  })
+})
+
+describe('setReady', () => {
+  it('marcar listo guarda true en el documento propio', async () => {
+    calls.update.length = 0
+    await setReady('r1', 'u1', true)
+    expect(calls.update).toEqual([[{ path: 'rooms/r1/users/u1' }, { ready: true }]])
+  })
+  it('desmarcar borra el campo en vez de guardar false', async () => {
+    calls.update.length = 0
+    await setReady('r1', 'u1', false)
+    expect(calls.update).toEqual([[{ path: 'rooms/r1/users/u1' }, { ready: 'DELETE_FIELD' }]])
   })
 })
