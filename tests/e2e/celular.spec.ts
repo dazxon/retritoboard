@@ -88,7 +88,8 @@ test('salir de la sala y volver la deja en la misma tarjeta', async ({ page }) =
 
 test('bajar la hoja con el dedo la cierra; si se suelta antes, queda', async ({ page }) => {
   await room(page)
-  await page.getByRole('button', { name: 'Eliminar columna' }).first().tap()
+  await page.getByRole('button', { name: 'Opciones de la columna' }).first().tap()
+  await page.getByRole('button', { name: 'Eliminar columna' }).tap()
   const sheet = page.getByRole('alertdialog')
   await drag(page, sheet, 40)
   await page.waitForTimeout(300)

@@ -17,9 +17,11 @@ import { getColor, type ColorKey } from '../lib/colors'
 import { GiphyPicker } from './GiphyPicker'
 import { ReactionBar } from './ReactionBar'
 import { GIPHY_ENABLED, type GiphyGif } from '../lib/giphy'
+import { useTouch } from '../lib/usePhone'
 import { useAutosizeTextarea } from '../lib/useAutosizeTextarea'
 import { Avatar } from './ui/Avatar'
 import { Button } from './ui/Button'
+import { ActionMenu } from './ui/ActionMenu'
 import { IconButton } from './ui/IconButton'
 import { cx } from './ui/cx'
 import { CardVotes } from './CardVotes'
@@ -67,6 +69,7 @@ export function CardView({
   motion = null,
   motionIndex = 0,
 }: Props) {
+  const touch = useTouch()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(card.content)
   const [draftMediaUrl, setDraftMediaUrl] = useState<string | null>(
@@ -303,10 +306,10 @@ export function CardView({
               </Button>
             )}
             <div className="flex-1" />
-            <Button variant="ghost" size="xs" onClick={cancelEdit} onPointerDown={stopDrag}>
+            <Button variant="ghost" size={touch ? 'md' : 'xs'} onClick={cancelEdit} onPointerDown={stopDrag}>
               Cancelar
             </Button>
-            <Button variant="primary" size="xs" onClick={save} onPointerDown={stopDrag}>
+            <Button variant="primary" size={touch ? 'md' : 'xs'} onClick={save} onPointerDown={stopDrag}>
               Guardar
             </Button>
           </div>
@@ -335,6 +338,7 @@ export function CardView({
                 ) : (
                   <IconButton
                     label="Copiar a accionables"
+                    size={touch ? 'touch' : 'sm'}
                     onClick={onCopyToActionables}
                     onPointerDown={stopDrag}
                     className="hover:text-primary-700 hover:bg-primary-50 dark:hover:text-primary-200 dark:hover:bg-primary-950/50 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
@@ -342,7 +346,18 @@ export function CardView({
                     <Target />
                   </IconButton>
                 ))}
-              {canEdit && (
+              {canEdit && touch && (
+                <ActionMenu
+                  label="Opciones de la tarjeta"
+                  onPointerDown={stopDrag}
+                  className="-mr-2"
+                  actions={[
+                    { label: 'Editar', icon: <Pencil />, onSelect: startEdit },
+                    { label: 'Eliminar', icon: <Trash2 />, onSelect: handleDelete, danger: true },
+                  ]}
+                />
+              )}
+              {canEdit && !touch && (
                 <div className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 transition flex flex-shrink-0">
                   <IconButton label="Editar" onClick={startEdit} onPointerDown={stopDrag}>
                     <Pencil />
@@ -455,7 +470,7 @@ function CardBody({
         </div>
       )}
 
-      <footer className="mt-2.5 -mb-1 flex items-center gap-1 min-h-7">
+      <footer className="mt-2.5 -mb-1 pointer-coarse:mt-1 pointer-coarse:-mb-2.5 flex items-center gap-1 min-h-7">
         <span className="flex items-center gap-1.5 text-meta text-ink-muted min-w-0 mr-auto">
           <Avatar name={card.authorName} />
           <span className="truncate">{card.authorName}</span>

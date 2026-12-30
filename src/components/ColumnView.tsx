@@ -16,14 +16,15 @@ import { deleteColumnBody } from '../lib/confirmTexts'
 import { showToast } from '../lib/toast'
 import { createCard } from '../lib/cards'
 import { restoreDraft, saveDraft, trackPending } from '../lib/drafts'
-import { usePhone } from '../lib/usePhone'
+import { usePhone, useTouch } from '../lib/usePhone'
 import { nextOrder } from '../lib/order'
 import { deleteColumn, renameColumn, setColumnColor } from '../lib/columns'
 import { getColor, type ColorKey } from '../lib/colors'
 import { GIPHY_ENABLED, type GiphyGif } from '../lib/giphy'
 import { useAutosizeTextarea } from '../lib/useAutosizeTextarea'
-import { ArrowUp, GripVertical, ImagePlay, Share2, Trash2, X } from 'lucide-react'
+import { ArrowUp, GripVertical, ImagePlay, Pencil, Share2, Trash2, X } from 'lucide-react'
 import { Button } from './ui/Button'
+import { ActionMenu } from './ui/ActionMenu'
 import { IconButton } from './ui/IconButton'
 import { FIELD_BASE } from './ui/field'
 import { cx } from './ui/cx'
@@ -87,6 +88,7 @@ export function ColumnView({
   const [showShare, setShowShare] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const phone = usePhone()
+  const touch = useTouch()
   const gifAnchorRef = useRef<HTMLButtonElement>(null)
   const addingRef = useRef<HTMLTextAreaElement>(null)
 
@@ -275,10 +277,25 @@ export function ColumnView({
             title="Copiar una imagen con los accionables para pegar en Slack"
           >
             <Share2 />
-            <span className="hidden lg:inline">Compartir</span>
+            <span className="hidden xl:inline">Compartir</span>
           </Button>
         )}
-        {isAdmin && !isActionables && !editingTitle && (
+        {isAdmin && !isActionables && !editingTitle && touch && (
+          <ActionMenu
+            label="Opciones de la columna"
+            className="-my-1.5 -mr-2"
+            actions={[
+              { label: 'Cambiar el nombre', icon: <Pencil />, onSelect: () => setEditingTitle(true) },
+              {
+                label: 'Eliminar columna',
+                icon: <Trash2 />,
+                onSelect: () => setConfirmingDelete(true),
+                danger: true,
+              },
+            ]}
+          />
+        )}
+        {isAdmin && !isActionables && !editingTitle && !touch && (
           <IconButton
             label="Eliminar columna"
             variant="danger"

@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cx } from './cx'
 
 type Variant = 'ghost' | 'secondary' | 'danger'
-type Size = 'xs' | 'sm' | 'md'
+type Size = 'xs' | 'sm' | 'md' | 'touch'
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> & {
   // Obligatorio: es lo que lee el lector de pantalla y el tooltip
@@ -25,6 +25,8 @@ const SIZE: Record<Size, string> = {
   xs: 'size-6 [&_svg]:size-3.5',
   sm: 'size-7 [&_svg]:size-4',
   md: 'size-9 pointer-coarse:size-10 [&_svg]:size-[18px]',
+  // Lo que se toca con el dedo en las tarjetas y columnas
+  touch: 'size-11 [&_svg]:size-5',
 }
 
 // Botón solo-ícono (lucide). El ícono va como hijo; el botón le da el tamaño.
