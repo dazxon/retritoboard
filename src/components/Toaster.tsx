@@ -49,7 +49,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         />
       )}
       <div className="min-w-0 flex-1 text-sm">
-        <p className={cx('font-medium', detail && !sticky && 'truncate')}>{message}</p>
+        <p className={cx('font-medium [overflow-wrap:anywhere] select-text', detail && !sticky && 'truncate')}>{message}</p>
         {detail && (
           <p
             className={cx(

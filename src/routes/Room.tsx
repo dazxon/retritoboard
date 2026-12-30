@@ -23,7 +23,7 @@ import { LogoMark } from '../components/ui/Logo'
 import { Spinner } from '../components/ui/Spinner'
 import { Avatar } from '../components/ui/Avatar'
 import { AdminBadge } from '../components/ui/AdminBadge'
-import { ArrowLeft, Check, Eye, EyeOff, Link2, Plus, Presentation, Vote } from 'lucide-react'
+import { ArrowLeft, Check, Eye, EyeOff, Link2, Plus, Presentation, Share, Vote } from 'lucide-react'
 import { getActionablesColumn } from '../lib/columns'
 import {
   castVote,
@@ -48,7 +48,8 @@ import {
   startState,
   toggleDone,
 } from '../lib/presentation'
-import { usePhone, usePhoneUpright } from '../lib/usePhone'
+import { canShareLink, share } from '../lib/share'
+import { usePhone, usePhoneUpright, useTouch } from '../lib/usePhone'
 import { PresentationBar, PresentationSteps } from '../components/PresentationBar'
 import { ReadyToggle } from '../components/ReadyToggle'
 import { cardCountsByAuthor, setReady } from '../lib/readiness'
@@ -68,6 +69,7 @@ export default function Room() {
   const { roomId } = useParams<{ roomId: string }>()
   const { user, loading: authLoading } = useAuth()
   const phone = usePhone()
+  const touch = useTouch()
   const phoneUpright = usePhoneUpright()
   // Las suscripciones esperan al login anonimo: en un navegador nuevo (todo el
   // que entra por primera vez con el link) arrancaban sin auth, las reglas las
@@ -279,8 +281,21 @@ export default function Room() {
       setCopyOk(true)
       setTimeout(() => setCopyOk(false), 1500)
     } catch {
-      // ignore
+      showToast({
+        id: 'link',
+        sticky: true,
+        tone: 'error',
+        message: `No se pudo copiar el link. Es este: ${window.location.href}`,
+      })
     }
+  }
+
+  // Con el dedo, el menú del teléfono; si no hay o falla, se copia
+  const inviting = touch && canShareLink()
+  async function handleInvite() {
+    if (!inviting) return copyLink()
+    const result = await share({ title: room?.name || 'Retro', url: window.location.href })
+    if (result === 'failed') await copyLink()
   }
 
   async function toggleReveal() {
@@ -640,10 +655,19 @@ export default function Room() {
             </div>
           )}
           <div className="order-2 lg:order-3 flat:order-3 flex items-center gap-2">
-            <Button onClick={copyLink} aria-label="Copiar link de la sala">
-              {copyOk ? <Check className="text-emerald-600" /> : <Link2 />}
+            <Button
+              onClick={handleInvite}
+              aria-label={inviting ? 'Invitar a la sala' : 'Copiar link de la sala'}
+            >
+              {copyOk ? (
+                <Check className="text-emerald-600" />
+              ) : inviting ? (
+                <Share />
+              ) : (
+                <Link2 />
+              )}
               <span className="hidden desk:inline">
-                {copyOk ? 'Copiado' : 'Copiar link'}
+                {copyOk ? 'Copiado' : inviting ? 'Invitar' : 'Copiar link'}
               </span>
             </Button>
             <ThemeToggle />
