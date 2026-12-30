@@ -138,7 +138,7 @@ export function FeedbackButton() {
 
   return (
     // En celular va al pie de la página: flotando tapa las tarjetas
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2 phone:static phone:px-page phone:pb-[calc(1rem+var(--dock,0px))]">
+    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-2 phone:static phone:px-page phone:pb-[calc(1rem+max(var(--dock,0px),env(safe-area-inset-bottom)))]">
       {open && phone && (
         <Dialog label="Enviar feedback" onClose={() => setOpen(false)} className="max-w-md">
           <div className="px-4 pb-4 flex flex-col gap-3">{form}</div>

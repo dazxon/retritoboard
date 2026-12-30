@@ -49,7 +49,8 @@
   --ink: oklch(22% 0.025 280);
   --ink-muted: oklch(46% 0.025 280);
   --ink-subtle: oklch(61% 0.02 280);
-  --page-gutter: 1rem;
+  /* El margen de página nunca deja nada bajo el recorte del iPhone acostado */
+  --page-gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
   --sh-card: 0 1px 2px oklch(25% 0.03 280 / 0.06), 0 1px 1px oklch(25% 0.03 280 / 0.03);
   --sh-raised: 0 4px 12px -2px oklch(25% 0.03 280 / 0.12), 0 2px 4px -2px oklch(25% 0.03 280 / 0.08);
   --sh-pop: 0 16px 40px -8px oklch(25% 0.04 280 / 0.22), 0 4px 12px -4px oklch(25% 0.04 280 / 0.12);
@@ -72,7 +73,7 @@
 
 @media (min-width: 640px) {
   :root {
-    --page-gutter: 1.5rem;
+    --page-gutter: max(1.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
 
@@ -145,7 +146,8 @@ body,
 
 /* Lo que se enfoca o se trae a la vista no queda abajo de las barras fijas */
 html {
-  scroll-padding: 4rem 0 calc(var(--dock, 0px) + 0.5rem);
+  background: var(--canvas);
+  scroll-padding: calc(4rem + env(safe-area-inset-top)) 0 calc(var(--dock, 0px) + 0.5rem);
 }
 
 body {

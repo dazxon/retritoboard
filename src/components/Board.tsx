@@ -65,7 +65,8 @@ function prefersReducedMotion() {
 }
 
 // Hasta dónde llega el encabezado pegado arriba en celular, con aire
-const STICKY_HEADER = 68
+const stickyHeader = () =>
+  (document.querySelector<HTMLElement>('[data-room-header]')?.offsetHeight ?? 0) + 12
 
 const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth')
 
@@ -243,8 +244,9 @@ export function Board({
   // Lleva la página al principio del tablero, si se había bajado
   function scrollToBoardTop() {
     const top = scrollerRef.current?.getBoundingClientRect().top ?? 0
-    if (top < STICKY_HEADER) {
-      window.scrollBy({ top: top - STICKY_HEADER, behavior: scrollBehavior() })
+    const header = stickyHeader()
+    if (top < header) {
+      window.scrollBy({ top: top - header, behavior: scrollBehavior() })
     }
   }
 
@@ -265,7 +267,7 @@ export function Board({
   const onColumnShown = useEffectEvent((columnId: string) => {
     const el = columnEls().find((e) => e.dataset.columnId === columnId)
     const last = el?.querySelector('[data-column-cards]')?.lastElementChild
-    if (last && last.getBoundingClientRect().bottom < STICKY_HEADER + 40) scrollToBoardTop()
+    if (last && last.getBoundingClientRect().bottom < stickyHeader() + 40) scrollToBoardTop()
   })
   useEffect(() => {
     if (!phoneUpright || !visibleColId) return

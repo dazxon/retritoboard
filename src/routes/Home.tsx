@@ -69,7 +69,7 @@ export default function Home() {
   }
 
   return (
-    <div className="relative min-h-full flex flex-col items-center justify-center px-page py-16 overflow-hidden">
+    <div className="relative min-h-full flex flex-col items-center justify-center px-page pt-[calc(4rem+env(safe-area-inset-top))] pb-16 overflow-hidden">
       {/* Fondo: halo de marca arriba y grilla de puntos muy suave */}
       <div
         className="pointer-events-none absolute inset-0 -z-10 [background-image:radial-gradient(var(--line-strong)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)] opacity-70"
@@ -79,7 +79,7 @@ export default function Home() {
         className="pointer-events-none absolute -top-56 left-1/2 -translate-x-1/2 -z-10 h-[34rem] w-[60rem] max-w-[200vw] [background:radial-gradient(closest-side,var(--color-primary-400),transparent)] opacity-25 dark:opacity-20"
         aria-hidden
       />
-      <div className="absolute top-4 right-4">
+      <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-page">
         <ThemeToggle />
       </div>
 

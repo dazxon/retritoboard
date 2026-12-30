@@ -103,7 +103,7 @@ export function Dialog({
       onMouseDown={stop}
       onTouchStart={stop}
       className={cx(
-        'modal m-auto w-[calc(100%-2rem)] overflow-hidden bg-surface text-ink border border-line rounded-2xl shadow-pop animate-pop-in focus:outline-none',
+        'modal m-auto w-[calc(100%-2*var(--page-gutter))] overflow-hidden bg-surface text-ink border border-line rounded-2xl shadow-pop animate-pop-in focus:outline-none',
         'phone:mb-(--keyboard,0px) phone:rounded-b-none phone:border-b-0 phone:overflow-y-auto phone:overscroll-contain max-sm:w-full max-sm:max-w-none phone:max-h-[calc(100dvh-1.5rem-var(--keyboard,0px))] phone:pb-[env(safe-area-inset-bottom)]',
         className,
       )}
