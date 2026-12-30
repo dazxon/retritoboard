@@ -14,7 +14,9 @@ import {
   renderActionablesImage,
   type ImageInput,
 } from '../lib/renderActionablesImage'
-import { Check, Copy, Download, X } from 'lucide-react'
+import { canShareImage, share } from '../lib/share'
+import { useTouch } from '../lib/usePhone'
+import { Check, Copy, Download, Share, X } from 'lucide-react'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 import { IconButton } from './ui/IconButton'
@@ -44,8 +46,10 @@ export function ActionablesShare({ title, colorKey, cards, onClose }: Props) {
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set())
   const picked = useMemo(() => pickActionables(cards, excluded), [cards, excluded])
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
-  const [preview, setPreview] = useState<string | null>(null)
+  const [preview, setPreview] = useState<{ url: string; blob: Blob; input: ImageInput } | null>(null)
   const [copySupported] = useState(canCopyImage)
+  const [shareSupported] = useState(canShareImage)
+  const sharing = useTouch() && shareSupported
 
   const input = useMemo<ImageInput>(
     () => ({
@@ -68,7 +72,7 @@ export function ActionablesShare({ title, colorKey, cards, onClose }: Props) {
         .then((blob) => {
           if (seq !== renderSeq.current) return
           url = URL.createObjectURL(blob)
-          setPreview(url)
+          setPreview({ url, blob, input })
         })
         .catch(() => {
           if (seq === renderSeq.current) setPreview(null)
@@ -109,6 +113,14 @@ export function ActionablesShare({ title, colorKey, cards, onClose }: Props) {
     }
   }
 
+  // La imagen ya está hecha para la vista previa: el menú se abre en el toque
+  const ready = preview?.input === input ? preview.blob : null
+  async function shareImage() {
+    if (!ready) return
+    const file = new File([ready], shareFileName(new Date()), { type: 'image/png' })
+    if ((await share({ files: [file] })) === 'failed') await copy()
+  }
+
   const none = picked.length === 0
   const working = status.kind === 'working'
 
@@ -128,7 +140,9 @@ export function ActionablesShare({ title, colorKey, cards, onClose }: Props) {
             Compartir {title.toLowerCase() === 'accionables' ? 'accionables' : `“${title}”`}
           </h2>
           <p className="text-sm text-ink-muted">
-            Elegí cuáles van y copiá la imagen para pegarla en Slack.
+            {sharing
+              ? 'Elegí cuáles van y mandá la imagen por WhatsApp, Slack o donde quieras.'
+              : 'Elegí cuáles van y copiá la imagen para pegarla en Slack.'}
           </p>
         </div>
         <IconButton label="Cerrar" title="Cerrar (Esc)" size="md" onClick={onClose} className="-mr-2">
@@ -224,7 +238,7 @@ export function ActionablesShare({ title, colorKey, cards, onClose }: Props) {
               </p>
             ) : preview ? (
               <img
-                src={preview}
+                src={preview.url}
                 alt={`Imagen con ${countLabel(picked.length)}`}
                 className="w-full h-auto rounded-card shadow-card"
                 draggable={false}
@@ -252,7 +266,20 @@ export function ActionablesShare({ title, colorKey, cards, onClose }: Props) {
                 : 'Imagen descargada.')}
             {status.kind === 'error' && 'No se pudo armar la imagen. Probá de nuevo.'}
           </p>
-          {copySupported ? (
+          {sharing ? (
+            <>
+              {copySupported && (
+                <Button onClick={copy} disabled={none || working}>
+                  <Copy />
+                  Copiar
+                </Button>
+              )}
+              <Button variant="primary" onClick={shareImage} disabled={none || working || !ready}>
+                {working ? <Spinner /> : <Share />}
+                Compartir
+              </Button>
+            </>
+          ) : copySupported ? (
             <>
               <Button variant="secondary" onClick={() => download(false)} disabled={none || working}>
                 <Download />
