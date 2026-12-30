@@ -592,7 +592,7 @@ export default function Room() {
   // acostado, se scrollea la página.
   return (
     <div className="min-h-full desk:h-dvh desk:flex desk:flex-col desk:overflow-hidden">
-      <header className="sticky desk:static top-0 z-30 flex-shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md">
+      <header data-room-header className="sticky desk:static top-0 z-30 flex-shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md pt-[env(safe-area-inset-top)]">
         <div className="px-page py-2.5 phone:py-1.5 flex flex-wrap flat:flex-nowrap items-center gap-x-4 flat:gap-x-2 gap-y-2.5">
           <div className="order-1 flex items-center gap-3 min-w-0 flex-1 basis-40 flat:basis-0">
             <Link
@@ -678,7 +678,7 @@ export default function Room() {
       {/* pb-24: que lo último del tablero no quede tapado por el botón flotante
           de feedback, que en celular va al pie. En iPad y compu el feedback
           flota sobre la columna de participantes */}
-      <div className="px-page pt-4 sm:pt-5 phone:pt-3 pb-24 phone:pb-4 desk:pb-4 desk:flex-1 desk:min-h-0 desk:overflow-y-auto desk:flex desk:flex-col">
+      <div className="px-page pt-4 sm:pt-5 phone:pt-3 pb-24 phone:pb-4 desk:pb-[max(1rem,env(safe-area-inset-bottom))] desk:flex-1 desk:min-h-0 desk:overflow-y-auto desk:flex desk:flex-col">
         {joined && user && presentation && (
           <PresentationBar
             presenters={presenters}
