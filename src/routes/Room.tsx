@@ -48,7 +48,8 @@ import {
   startState,
   toggleDone,
 } from '../lib/presentation'
-import { PresentationBar } from '../components/PresentationBar'
+import { usePhone, usePhoneUpright } from '../lib/usePhone'
+import { PresentationBar, PresentationSteps } from '../components/PresentationBar'
 import { ReadyToggle } from '../components/ReadyToggle'
 import { cardCountsByAuthor, setReady } from '../lib/readiness'
 import { ConfettiBurst } from '../components/ConfettiBurst'
@@ -66,6 +67,8 @@ const NO_UIDS = new Set<string>()
 export default function Room() {
   const { roomId } = useParams<{ roomId: string }>()
   const { user, loading: authLoading } = useAuth()
+  const phone = usePhone()
+  const phoneUpright = usePhoneUpright()
   // Las suscripciones esperan al login anonimo: en un navegador nuevo (todo el
   // que entra por primera vez con el link) arrancaban sin auth, las reglas las
   // rechazaban y la sala quedaba vacia para siempre
@@ -120,6 +123,8 @@ export default function Room() {
   const presentation =
     room?.revealed && room.presentation ? room.presentation : null
   const presentingUid = presentation?.current
+  // En el celular la presentación esconde el buscador: que no siga filtrando
+  const boardSearch = phone && presentation ? '' : search
   const boardSelectedUids = useMemo(
     () =>
       presentingUid === undefined
@@ -509,14 +514,72 @@ export default function Room() {
         }
       : null
 
-  // Desde md la sala ocupa exactamente la pantalla: header arriba y el
+  const participantsPanel = room && user && (
+    <Participants
+      users={participants}
+      error={participantsError}
+      adminUid={room.createdBy}
+      currentUid={user.uid}
+      selectedUids={selectedUids}
+      onToggleUid={toggleUid}
+      cardCounts={cardCounts}
+    />
+  )
+
+  // Los controles de la retro. En celular van con el nombre abajo del ícono
+  const size = phone ? 'bar' : 'md'
+  const roundInCourse =
+    !!presentation && presenters.length > 0 && !isFinished(presentation, presenterUids)
+  // En plena ronda, en el celular lo que hay que tener a mano es pasar de persona
+  const roundControls = phone && isAdmin && roundInCourse
+  const controls = joined && room && (
+    <>
+      <Timer roomId={roomId!} timer={room.timer} isAdmin={isAdmin} />
+      {roundControls && (
+        <PresentationSteps
+          presenters={presenters}
+          state={presentation}
+          onNext={() => savePresentation(goNext(presentation, presenterUids))}
+          onPrev={() => savePresentation(goPrev(presentation, presenterUids))}
+          bar
+        />
+      )}
+      {isAdmin && !roundControls && (
+        <Button
+          size={size}
+          onClick={toggleReveal}
+          variant={room.revealed ? 'secondary' : 'primary'}
+        >
+          {room.revealed ? <EyeOff /> : <Eye />}
+          {room.revealed ? 'Ocultar' : 'Revelar'}
+        </Button>
+      )}
+      {isAdmin && room.revealed && !presentation && (
+        <Button size={size} variant="soft" onClick={handleStartPresentation}>
+          <Presentation />
+          Presentar
+        </Button>
+      )}
+      {isAdmin && room.revealed && (!roundControls || voting?.state === 'open') && (
+        <VotingButton
+          voting={voting}
+          onOpen={handleVoteButton}
+          onClose={handleCloseVoting}
+          bar={phone}
+        />
+      )}
+    </>
+  )
+
+  // En iPad y compu la sala ocupa exactamente la pantalla: header arriba y el
   // tablero llena el resto con su propio scroll. Así filtrar por persona
-  // cambia las tarjetas sin mover la página. En celular se scrollea la página.
+  // cambia las tarjetas sin mover la página. En celular, parado o
+  // acostado, se scrollea la página.
   return (
-    <div className="min-h-full md:h-dvh md:flex md:flex-col md:overflow-hidden">
-      <header className="sm:sticky md:static top-0 z-30 flex-shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md">
-        <div className="px-page py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-          <div className="order-1 flex items-center gap-3 min-w-0 flex-1 basis-40">
+    <div className="min-h-full desk:h-dvh desk:flex desk:flex-col desk:overflow-hidden">
+      <header className="sticky desk:static top-0 z-30 flex-shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md">
+        <div className="px-page py-2.5 phone:py-1.5 flex flex-wrap flat:flex-nowrap items-center gap-x-4 flat:gap-x-2 gap-y-2.5">
+          <div className="order-1 flex items-center gap-3 min-w-0 flex-1 basis-40 flat:basis-0">
             <Link
               to="/"
               className="flex-shrink-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
@@ -562,45 +625,24 @@ export default function Room() {
                 </h1>
               )}
               {isAdmin && !editingRoomName && (
-                <span className="hidden sm:flex">
+                <span className="hidden sm:flex phone:hidden">
                   <AdminBadge />
                 </span>
               )}
             </div>
           </div>
-          {/* En celular y iPad vertical: título + compartir/tema arriba, y los controles de
-              la retro en su propia fila. Desde lg, todo en una fila. */}
-          {joined && room && (
-            <div className="order-3 lg:order-2 w-full lg:w-auto flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <Timer roomId={roomId!} timer={room.timer} isAdmin={isAdmin} />
-              {isAdmin && (
-                <Button
-                  onClick={toggleReveal}
-                  variant={room.revealed ? 'secondary' : 'primary'}
-                >
-                  {room.revealed ? <EyeOff /> : <Eye />}
-                  {room.revealed ? 'Ocultar' : 'Revelar'}
-                </Button>
-              )}
-              {isAdmin && room.revealed && !presentation && (
-                <Button variant="soft" onClick={handleStartPresentation}>
-                  <Presentation />
-                  Presentar
-                </Button>
-              )}
-              {isAdmin && room.revealed && (
-                <VotingButton
-                  voting={voting}
-                  onOpen={handleVoteButton}
-                  onClose={handleCloseVoting}
-                />
-              )}
+          {/* iPad vertical: título + compartir/tema arriba, y los controles de la
+              retro en su propia fila. Desde lg y en el celular acostado, todo en
+              una. En el celular parado los controles van abajo (Board). */}
+          {controls && !phoneUpright && (
+            <div className="order-3 lg:order-2 flat:order-2 w-full lg:w-auto flat:w-auto flex items-center gap-1.5 sm:gap-2 flat:gap-1.5 flex-wrap flat:flex-nowrap">
+              {controls}
             </div>
           )}
-          <div className="order-2 lg:order-3 flex items-center gap-2">
+          <div className="order-2 lg:order-3 flat:order-3 flex items-center gap-2">
             <Button onClick={copyLink} aria-label="Copiar link de la sala">
               {copyOk ? <Check className="text-emerald-600" /> : <Link2 />}
-              <span className="hidden md:inline">
+              <span className="hidden desk:inline">
                 {copyOk ? 'Copiado' : 'Copiar link'}
               </span>
             </Button>
@@ -610,44 +652,9 @@ export default function Room() {
       </header>
 
       {/* pb-24: que lo último del tablero no quede tapado por el botón flotante
-          de feedback. Desde md el feedback flota sobre la columna de participantes */}
-      <div className="px-page pt-4 sm:pt-5 pb-24 md:pb-4 md:flex-1 md:min-h-0 md:overflow-y-auto md:flex md:flex-col">
-        {joined && room && !room.revealed && (
-          <Banner
-            tone="amber"
-            icon="✍️"
-            className="mb-4"
-            aside={
-              <ReadyToggle
-                people={participants.map((p) => ({
-                  isMe: p.id === user?.uid,
-                  lastSeenMs: p.lastSeen?.toMillis() ?? null,
-                  ready: p.ready,
-                }))}
-                myReady={myReady}
-                onToggle={handleToggleReady}
-              />
-            }
-          >
-            <strong className="font-semibold">Modo escritura.</strong> Cada uno
-            ve solo sus tarjetas hasta que el admin las revele.
-          </Banner>
-        )}
-
-        {joined && room && room.revealed && voting && (
-          <VotingBanner
-            voting={voting}
-            left={votesLeft}
-            people={participants.map((p) => ({
-              isMe: p.id === user?.uid,
-              lastSeenMs: p.lastSeen?.toMillis() ?? null,
-              used: sumVotes(votesOf(p, voting.round, liveCardIds)),
-            }))}
-            isAdmin={isAdmin}
-            onClear={handleClearVoting}
-          />
-        )}
-
+          de feedback, que en celular va al pie. En iPad y compu el feedback
+          flota sobre la columna de participantes */}
+      <div className="px-page pt-4 sm:pt-5 phone:pt-3 pb-24 phone:pb-4 desk:pb-4 desk:flex-1 desk:min-h-0 desk:overflow-y-auto desk:flex desk:flex-col">
         {joined && user && presentation && (
           <PresentationBar
             presenters={presenters}
@@ -667,12 +674,77 @@ export default function Room() {
           />
         )}
 
-        {joined && room && room.revealed && !voting && !presentation && (
-          <Banner tone="emerald" icon="👀" className="mb-4">
-            <strong className="font-semibold">Modo revisión.</strong> Todas las
-            tarjetas están a la vista. Discutan, reaccionen y prioricen.
-          </Banner>
-        )}
+        {/* Con el celular acostado, el aviso y el buscador van en una sola fila */}
+        <div className="flat:flex flat:items-center flat:gap-2 flat:mb-3 empty:hidden flex-shrink-0">
+          {joined && room && !room.revealed && (
+            <Banner
+              tone="amber"
+              icon="✍️"
+              className="mb-4 phone:mb-3 flat:mb-0 flat:flex-1"
+              aside={
+                <ReadyToggle
+                  people={participants.map((p) => ({
+                    isMe: p.id === user?.uid,
+                    lastSeenMs: p.lastSeen?.toMillis() ?? null,
+                    ready: p.ready,
+                  }))}
+                  myReady={myReady}
+                  onToggle={handleToggleReady}
+                />
+              }
+            >
+              <strong className="font-semibold">Modo escritura.</strong>{' '}
+              <span className="phone:hidden">
+                Cada uno ve solo sus tarjetas hasta que el admin las revele.
+              </span>
+            </Banner>
+          )}
+
+          {joined && room && room.revealed && voting && !(phone && presentation && voting.state === 'closed') && (
+            <VotingBanner
+              voting={voting}
+              left={votesLeft}
+              people={participants.map((p) => ({
+                isMe: p.id === user?.uid,
+                lastSeenMs: p.lastSeen?.toMillis() ?? null,
+                used: sumVotes(votesOf(p, voting.round, liveCardIds)),
+              }))}
+              isAdmin={isAdmin}
+              onClear={handleClearVoting}
+            />
+          )}
+
+          {joined && room && room.revealed && !voting && !presentation && (
+            <Banner tone="emerald" icon="👀" className="mb-4 phone:hidden">
+              <strong className="font-semibold">Modo revisión.</strong> Todas las
+              tarjetas están a la vista. Discutan, reaccionen y prioricen.
+            </Banner>
+          )}
+          {joined && room && user && !(phone && presentation) && (
+            <FilterBar
+              people={phone && participantsPanel}
+              users={participants}
+              search={boardSearch}
+              onSearchChange={setSearch}
+              // En la presentación el filtro por persona lo maneja la barra
+              selectedUids={presentation ? NO_UIDS : selectedUids}
+              onToggleUid={toggleUid}
+              onClearAll={clearFilters}
+              actions={
+                isAdmin && (
+                  <Button
+                    variant="dashed"
+                    onClick={handleAddColumn}
+                    aria-label="Agregar columna"
+                  >
+                    <Plus />
+                    <span className="hidden sm:inline phone:hidden">Columna</span>
+                  </Button>
+                )
+              }
+            />
+          )}
+        </div>
 
         {!joined ? (
           <div className={cx(PANEL, 'max-w-md mx-auto mt-6 sm:mt-14 shadow-raised p-6 sm:p-8')}>
@@ -720,30 +792,9 @@ export default function Room() {
         ) : (
           room &&
           user && (
-            <main className="md:flex-1 md:min-h-0 md:flex md:flex-col">
-              <FilterBar
-                users={participants}
-                search={search}
-                onSearchChange={setSearch}
-                // En la presentación el filtro por persona lo maneja la barra
-                selectedUids={presentation ? NO_UIDS : selectedUids}
-                onToggleUid={toggleUid}
-                onClearAll={clearFilters}
-                actions={
-                  isAdmin && (
-                    <Button
-                      variant="dashed"
-                      onClick={handleAddColumn}
-                      aria-label="Agregar columna"
-                    >
-                      <Plus />
-                      <span className="hidden sm:inline">Columna</span>
-                    </Button>
-                  )
-                }
-              />
-              <div className="flex flex-col md:flex-row gap-4 lg:gap-5 md:flex-1 md:min-h-0">
-                <div className="flex-1 min-w-0 md:min-h-0">
+            <main className="desk:flex-1 desk:min-h-0 desk:flex desk:flex-col">
+              <div className="flex flex-col md:flex-row gap-4 lg:gap-5 desk:flex-1 desk:min-h-0">
+                <div className="flex-1 min-w-0 desk:min-h-0">
                   <Board
                     roomId={roomId!}
                     columns={room.columns}
@@ -754,25 +805,16 @@ export default function Room() {
                     userNames={userNames}
                     isAdmin={isAdmin}
                     revealed={room.revealed}
-                    search={search}
+                    search={boardSearch}
                     selectedUids={boardSelectedUids}
                     presenting={!!presentation}
                     voting={boardVoting}
+                    controls={controls}
                   />
                 </div>
                 {/* En la presentación la barra de arriba hace de lista de gente
                     (fija, sin reordenarse) y el tablero usa todo el ancho */}
-                {!presentation && (
-                  <Participants
-                    users={participants}
-                    error={participantsError}
-                    adminUid={room.createdBy}
-                    currentUid={user.uid}
-                    selectedUids={selectedUids}
-                    onToggleUid={toggleUid}
-                    cardCounts={cardCounts}
-                  />
-                )}
+                {!phone && !presentation && participantsPanel}
               </div>
             </main>
           )

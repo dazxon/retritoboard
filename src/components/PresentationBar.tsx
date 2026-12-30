@@ -12,6 +12,7 @@ import { Button } from './ui/Button'
 import { IconButton } from './ui/IconButton'
 import { PANEL } from './ui/surface'
 import { cx } from './ui/cx'
+import { usePhone } from '../lib/usePhone'
 import { FireworksOverlay } from './FireworksOverlay'
 
 // Misma ventana que Participants: online si hubo heartbeat en los ultimos 75s
@@ -41,6 +42,48 @@ function isTyping(el: EventTarget | null) {
   )
 }
 
+// Anterior y Siguiente (o Terminar ronda), para el admin
+export function PresentationSteps({
+  presenters,
+  state,
+  onNext,
+  onPrev,
+  bar = false,
+}: Pick<Props, 'presenters' | 'state' | 'onNext' | 'onPrev'> & { bar?: boolean }) {
+  const list = presenters.map((p) => p.uid)
+  const upNext = presenters.find((p) => p.uid === nextPending(state, list))
+  const canPrev = !!state.current && list.indexOf(state.current) > 0
+  const size = bar ? 'bar' : 'md'
+  const nextLabel = upNext ? 'Siguiente' : 'Terminar ronda'
+  return (
+    <>
+      <Button
+        size={size}
+        onClick={onPrev}
+        disabled={!canPrev}
+        title="Anterior (←)"
+        aria-label="Anterior"
+      >
+        <ChevronLeft />
+        <span className={bar ? undefined : 'hidden md:inline'}>Anterior</span>
+      </Button>
+      {!isFinished(state, list) && (
+        <Button
+          size={size}
+          variant="primary"
+          onClick={onNext}
+          title={upNext ? `Sigue ${upNext.name} (→)` : 'Cerrar la ronda (→)'}
+          aria-label={nextLabel}
+        >
+          {bar && <ChevronRight />}
+          {bar && !upNext ? 'Terminar' : nextLabel}
+          {!bar && <ChevronRight />}
+        </Button>
+      )}
+    </>
+  )
+}
+
 // Ronda de presentación: quién presenta ahora, quiénes ya pasaron y quiénes
 // faltan, en un orden que no cambia aunque la gente entre o salga. Todos la
 // ven igual; solo el admin la maneja.
@@ -67,8 +110,8 @@ export function PresentationBar({
   const current = presenters.find((p) => p.uid === state.current) ?? null
   const currentIdx = current ? list.indexOf(current.uid) : list.length
   const doneCount = presenters.filter((p) => state.done.includes(p.uid)).length
-  const upNext = presenters.find((p) => p.uid === nextPending(state, list))
   const canPrev = currentIdx > 0
+  const phone = usePhone()
 
   // Fuegos artificiales cuando termina la ronda (para todos, no al entrar)
   const [prevFinished, setPrevFinished] = useState(finished)
@@ -112,17 +155,17 @@ export function PresentationBar({
   const pct = list.length ? Math.round((doneCount / list.length) * 100) : 0
 
   return (
-    <section aria-label="Ronda de presentación" className={cx(PANEL, 'mb-4 overflow-hidden')}>
+    <section aria-label="Ronda de presentación" className={cx(PANEL, 'mb-4 phone:mb-3 overflow-hidden flex-shrink-0')}>
       <div className="h-1 bg-surface-muted" aria-hidden>
         <div
           className="h-full bg-primary-500 transition-[width] duration-500"
           style={{ width: `${pct}%` }}
         />
       </div>
-      <div className="p-panel flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="p-panel phone:p-2 flex flex-col gap-3 phone:gap-2 flat:flex-row flat:items-center">
+        <div className="flex flex-wrap phone:flex-nowrap items-center gap-x-3 gap-y-2 flat:flex-1 flat:min-w-0">
           {current ? (
-            <div className="flex items-center gap-3 min-w-0 flex-1 basis-56" aria-live="polite">
+            <div className="flex items-center gap-3 min-w-0 flex-1 basis-56 phone:basis-0" aria-live="polite">
               <span className="size-11 flex-shrink-0 rounded-full inline-flex items-center justify-center bg-primary-100 dark:bg-primary-900/50">
                 <Avatar name={current.name} size="md" online={isOnline(current.uid)} />
               </span>
@@ -141,7 +184,7 @@ export function PresentationBar({
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-3 min-w-0 flex-1 basis-56" aria-live="polite">
+            <div className="flex items-center gap-3 min-w-0 flex-1 basis-56 phone:basis-0" aria-live="polite">
               <span
                 className="size-11 flex-shrink-0 rounded-full inline-flex items-center justify-center text-xl bg-primary-100 dark:bg-primary-900/50"
                 aria-hidden
@@ -181,19 +224,14 @@ export function PresentationBar({
                   <span className="hidden md:inline">Ya presentó</span>
                 </Button>
               )}
-              <Button onClick={onPrev} disabled={!canPrev} title="Anterior (←)" aria-label="Anterior">
-                <ChevronLeft />
-                <span className="hidden md:inline">Anterior</span>
-              </Button>
-              {!finished && (
-                <Button
-                  variant="primary"
-                  onClick={onNext}
-                  title={upNext ? `Sigue ${upNext.name} (→)` : 'Cerrar la ronda (→)'}
-                >
-                  {upNext ? 'Siguiente' : 'Terminar ronda'}
-                  <ChevronRight />
-                </Button>
+              {/* En celular van con los demás controles, abajo o en el encabezado */}
+              {!phone && (
+                <PresentationSteps
+                  presenters={presenters}
+                  state={state}
+                  onNext={onNext}
+                  onPrev={onPrev}
+                />
               )}
               {finished ? (
                 <Button variant="primary" onClick={onEnd}>
@@ -210,7 +248,7 @@ export function PresentationBar({
         </div>
 
         {list.length > 0 && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flat:flex-1 flat:min-w-0">
             <ol
               ref={scrollerRef}
               className="relative flex-1 min-w-0 flex gap-1.5 overflow-x-auto [scrollbar-width:none]"

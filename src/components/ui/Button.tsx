@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cx } from './cx'
 
 type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'dashed' | 'danger'
-type Size = 'xs' | 'sm' | 'md' | 'lg'
+type Size = 'xs' | 'sm' | 'md' | 'lg' | 'bar'
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant
@@ -43,6 +43,8 @@ const SIZE: Record<Size, string> = {
   sm: 'h-8 px-3 text-sm [&_svg]:size-4',
   md: 'h-9 pointer-coarse:h-10 px-3.5 text-sm [&_svg]:size-4',
   lg: 'h-11 px-5 text-body font-semibold [&_svg]:size-[18px]',
+  // Barra de controles del celular: ícono con el nombre abajo
+  bar: 'h-12 flex-1 min-w-16 flex-col px-1 text-meta [&_svg]:size-5',
 }
 
 export function Button({

@@ -9,6 +9,20 @@
   }
 }
 
+/* Celular acostado: hay ancho pero casi nada de alto */
+@custom-variant flat {
+  @media (min-width: 640px) and (pointer: coarse) and (max-height: 480px) {
+    @slot;
+  }
+}
+/* La sala ocupa justo la pantalla y el tablero scrollea adentro. Es md sin el
+   celular acostado, que scrollea la página como parado */
+@custom-variant desk {
+  @media (min-width: 768px) and (pointer: fine), (min-width: 768px) and (min-height: 481px) {
+    @slot;
+  }
+}
+
 /* Design tokens. Usar estos nombres en vez de colores, tamaños o sombras
    sueltos (convenciones en CLAUDE.md, "UI: tokens y componentes base"):
    - primary-*: color de marca (botones, foco, seleccion). Hoy es violeta.
@@ -129,6 +143,11 @@ body,
   margin: 0;
 }
 
+/* Lo que se enfoca o se trae a la vista no queda abajo de las barras fijas */
+html {
+  scroll-padding: 4rem 0 calc(var(--dock, 0px) + 0.5rem);
+}
+
 body {
   @apply bg-canvas text-ink font-sans;
   font-feature-settings: "cv11", "ss03";
@@ -142,9 +161,9 @@ body {
 }
 
 /* iPhone hace zoom al enfocar un campo con letra menor a 16px y la pantalla
-   queda corrida. En pantallas chicas con dedo, los campos van a 16px. Fuera de
+   queda corrida. En celular, los campos van a 16px. Fuera de
    @layer para ganarle a text-sm. */
-@media (pointer: coarse) and (max-width: 639px) {
+@media (pointer: coarse) and (max-width: 639px), (pointer: coarse) and (max-height: 480px) {
   input,
   textarea {
     font-size: 16px;
@@ -239,7 +258,7 @@ input[type="number"] {
   animation: backdrop-in 0.16s ease-out both;
 }
 /* En celular se scrollea la página entera: que no se mueva atrás del modal */
-@media (max-width: 767px) {
+@media (max-width: 767px), ((pointer: coarse) and (max-height: 480px)) {
   html:has(.modal[open]) { overflow: hidden; }
 }
 

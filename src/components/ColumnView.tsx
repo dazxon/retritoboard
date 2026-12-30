@@ -16,12 +16,13 @@ import { deleteColumnBody } from '../lib/confirmTexts'
 import { showToast } from '../lib/toast'
 import { createCard } from '../lib/cards'
 import { restoreDraft, saveDraft, trackPending } from '../lib/drafts'
+import { usePhone } from '../lib/usePhone'
 import { nextOrder } from '../lib/order'
 import { deleteColumn, renameColumn, setColumnColor } from '../lib/columns'
 import { getColor, type ColorKey } from '../lib/colors'
 import { GIPHY_ENABLED, type GiphyGif } from '../lib/giphy'
 import { useAutosizeTextarea } from '../lib/useAutosizeTextarea'
-import { GripVertical, ImagePlay, Share2, Trash2, X } from 'lucide-react'
+import { ArrowUp, GripVertical, ImagePlay, Share2, Trash2, X } from 'lucide-react'
 import { Button } from './ui/Button'
 import { IconButton } from './ui/IconButton'
 import { FIELD_BASE } from './ui/field'
@@ -85,10 +86,11 @@ export function ColumnView({
   const [showGiphy, setShowGiphy] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const phone = usePhone()
   const gifAnchorRef = useRef<HTMLButtonElement>(null)
   const addingRef = useRef<HTMLTextAreaElement>(null)
 
-  useAutosizeTextarea(addingRef, adding, 320)
+  useAutosizeTextarea(addingRef, adding, phone ? 160 : 320)
 
   useEffect(() => saveDraft(roomId, column.id, adding), [roomId, column.id, adding])
 
@@ -204,7 +206,7 @@ export function ColumnView({
       className={cx(
         // Ancho y alto los pone el grid del tablero (Board): todas las
         // columnas miden lo mismo y al filtrar no cambian de tamaño
-        'group/col relative min-w-0 max-md:min-h-[60dvh] snap-start rounded-card border p-panel flex flex-col gap-3 transition-[box-shadow] duration-200',
+        'group/col relative min-w-0 max-md:min-h-[60dvh] flat:min-h-[60dvh] snap-start rounded-card border p-panel flex flex-col gap-3 transition-[box-shadow] duration-200',
         colors.bg,
         colors.border,
         ((isOver && !isDragging) || dropTarget) &&
@@ -249,7 +251,7 @@ export function ColumnView({
         ) : (
           <h3
             className={cx(
-              'flex-1 min-w-0 font-display text-heading font-bold break-words',
+              'flex-1 min-w-0 font-display text-heading font-bold break-words phone:truncate',
               colors.text,
               isAdmin && 'cursor-text',
             )}
@@ -291,8 +293,9 @@ export function ColumnView({
 
       {/* Input arriba, pegado al header: las tarjetas que llegan se suman
           debajo y nunca empujan lo que estas escribiendo. Texto, GIF y
-          Agregar van en una sola caja (como un composer de chat). */}
-      <div className="group/composer rounded-control border border-line bg-surface shadow-card transition-[border-color,box-shadow] focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-500/15 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/20">
+          Agregar van en una sola caja (como un composer de chat). En celular
+          es un renglón, así las tarjetas arrancan más arriba. */}
+      <div className="group/composer phone:flex phone:flex-wrap phone:items-end rounded-control border border-line bg-surface shadow-card transition-[border-color,box-shadow] focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-500/15 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/20">
         <textarea
           ref={addingRef}
           value={adding}
@@ -300,12 +303,12 @@ export function ColumnView({
           onKeyDown={onAddKey}
           placeholder="Escribí una tarjeta…"
           aria-label={`Nueva tarjeta en ${column.title}`}
-          rows={2}
-          className="block w-full px-3 pt-2.5 pb-1 text-body bg-transparent text-ink placeholder:text-ink-subtle resize-none overflow-hidden focus:outline-none"
+          rows={phone ? 1 : 2}
+          className="block w-full phone:order-1 phone:w-0 phone:flex-1 px-3 pt-2.5 pb-1 phone:px-2.5 phone:pb-2.5 text-body bg-transparent text-ink placeholder:text-ink-subtle resize-none overflow-hidden focus:outline-none"
         />
 
         {selectedGif && (
-          <div className="mx-3 mt-1 mb-1 relative inline-block">
+          <div className="mx-3 mt-1 mb-1 phone:mt-3 relative inline-block">
             <img
               src={selectedGif.previewUrl}
               alt={selectedGif.title}
@@ -323,7 +326,7 @@ export function ColumnView({
           </div>
         )}
 
-        <div className="flex items-center gap-1 px-1.5 pb-1.5">
+        <div className="flex items-center gap-1 px-1.5 pb-1.5 phone:order-2 phone:p-0.5">
           {GIPHY_ENABLED && (
             <Button
               ref={gifAnchorRef}
@@ -342,15 +345,29 @@ export function ColumnView({
           <span className="hidden pointer-fine:inline flex-1 min-w-0 truncate px-1 text-meta text-ink-subtle opacity-0 group-focus-within/composer:opacity-100 transition-opacity">
             Enter para agregar
           </span>
-          <Button
-            variant="primary"
-            size="xs"
-            onClick={handleAdd}
-            disabled={!canAdd}
-            className="ml-auto"
-          >
-            Agregar
-          </Button>
+          {phone ? (
+            canAdd && (
+              <Button
+                variant="primary"
+                onClick={handleAdd}
+                // Que no se cierre el teclado: se suele escribir otra
+                onMouseDown={(e) => e.preventDefault()}
+                aria-label="Agregar"
+              >
+                <ArrowUp />
+              </Button>
+            )
+          ) : (
+            <Button
+              variant="primary"
+              size="xs"
+              onClick={handleAdd}
+              disabled={!canAdd}
+              className="ml-auto"
+            >
+              Agregar
+            </Button>
+          )}
         </div>
 
         {showGiphy && (
@@ -362,7 +379,7 @@ export function ColumnView({
         )}
       </div>
 
-      <div className="flex-1 flex flex-col gap-2 min-h-10">
+      <div data-column-cards className="flex-1 flex flex-col gap-2 min-h-10">
         {cards.length === 0 && (
           <p
             className={cx(

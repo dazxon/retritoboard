@@ -6,6 +6,7 @@ import { FireworksOverlay } from './FireworksOverlay'
 import { Pause, Play, RotateCcw, Timer as TimerIcon } from 'lucide-react'
 import { IconButton } from './ui/IconButton'
 import { cx } from './ui/cx'
+import { usePhone } from '../lib/usePhone'
 
 type Props = {
   roomId: string
@@ -18,6 +19,7 @@ function pad2(n: number) {
 }
 
 export function Timer({ roomId, timer, isAdmin }: Props) {
+  const phone = usePhone()
   const [now, setNow] = useState(() => Date.now())
   const [draftSec, setDraftSec] = useState(timer.durationSec)
   const [showFireworks, setShowFireworks] = useState(false)
@@ -132,6 +134,7 @@ export function Timer({ roomId, timer, isAdmin }: Props) {
       ? Math.min(1, remainingSec / timer.durationSec)
       : null
 
+  const size = phone ? 'md' : 'sm'
   const digit =
     'w-[2.25ch] bg-transparent text-center tabular-nums rounded-[6px] text-ink hover:bg-surface-muted focus:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40'
 
@@ -141,13 +144,16 @@ export function Timer({ roomId, timer, isAdmin }: Props) {
         <FireworksOverlay onDone={() => setShowFireworks(false)} />
       )}
       <div
-        className="relative inline-flex items-center h-9 pointer-coarse:h-10 rounded-control bg-surface border border-line-strong shadow-card overflow-hidden"
+        className={cx(
+          'relative inline-flex items-center flex-shrink-0 rounded-control bg-surface border border-line-strong shadow-card overflow-hidden',
+          phone ? 'h-12' : 'h-9 pointer-coarse:h-10',
+        )}
         role="timer"
         aria-label="Timer"
       >
         <span className="flex items-center gap-1.5 pl-2.5 pr-2">
           <TimerIcon
-            className={cx('size-4 hidden sm:block', running ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink-subtle')}
+            className={cx('size-4 hidden sm:block phone:hidden', running ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink-subtle')}
             aria-hidden
           />
           {showInputs ? (
@@ -190,6 +196,7 @@ export function Timer({ roomId, timer, isAdmin }: Props) {
             {idle ? (
               <IconButton
                 label="Iniciar"
+                size={size}
                 onClick={handleStart}
                 disabled={draftSec <= 0}
                 className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
@@ -199,13 +206,14 @@ export function Timer({ roomId, timer, isAdmin }: Props) {
             ) : (
               <IconButton
                 label="Pausar"
+                size={size}
                 onClick={handlePause}
                 className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/50"
               >
                 <Pause className="fill-current" />
               </IconButton>
             )}
-            <IconButton label="Resetear a 10:00" title="Volver a 10:00" onClick={handleReset}>
+            <IconButton label="Resetear a 10:00" title="Volver a 10:00" size={size} onClick={handleReset}>
               <RotateCcw />
             </IconButton>
           </span>

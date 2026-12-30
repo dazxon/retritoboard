@@ -11,22 +11,26 @@ type ButtonProps = {
   voting: VotingState | null
   onOpen: () => void
   onClose: () => void
+  // En la barra del celular el nombre va corto
+  bar?: boolean
 }
 
 // Boton del admin en el header: arranca o cierra la votacion
-export function VotingButton({ voting, onOpen, onClose }: ButtonProps) {
+export function VotingButton({ voting, onOpen, onClose, bar = false }: ButtonProps) {
+  const size = bar ? 'bar' : 'md'
   if (voting?.state === 'open') {
     return (
-      <Button variant="primary" onClick={onClose}>
+      <Button variant="primary" size={size} onClick={onClose} aria-label="Cerrar votación">
         <Hand />
-        Cerrar votación
+        {bar ? 'Cerrar' : 'Cerrar votación'}
       </Button>
     )
   }
+  const label = voting?.state === 'closed' ? 'Votar de nuevo' : 'Votar'
   return (
-    <Button variant="soft" onClick={onOpen}>
+    <Button variant="soft" size={size} onClick={onOpen} aria-label={label}>
       <Vote />
-      {voting?.state === 'closed' ? 'Votar de nuevo' : 'Votar'}
+      {bar ? 'Votar' : label}
     </Button>
   )
 }
@@ -63,7 +67,7 @@ export function VotingBanner({
       <Banner
         tone="primary"
         icon="🏆"
-        className="mb-4"
+        className="mb-4 phone:mb-3 flat:mb-0 flat:flex-1"
         aside={
           isAdmin && (
             <Button
@@ -78,16 +82,18 @@ export function VotingBanner({
           )
         }
       >
-        <strong className="font-semibold">Votación cerrada.</strong> Las
-        tarjetas quedaron ordenadas de más a menos votada: arranquen por las de
-        arriba.
+        <strong className="font-semibold">Votación cerrada.</strong>{' '}
+        <span className="phone:hidden">
+          Las tarjetas quedaron ordenadas de más a menos votada: arranquen por
+          las de arriba.
+        </span>
       </Banner>
     )
   }
 
   const used = voting.votesPerPerson - left
   return (
-    <Banner tone="primary" icon="🗳️" className="mb-4">
+    <Banner tone="primary" icon="🗳️" className="mb-4 phone:mb-3 flat:mb-0 flat:flex-1">
       <p>
         <strong className="font-semibold">Votación abierta.</strong>{' '}
         {left > 0 ? (
@@ -96,14 +102,16 @@ export function VotingBanner({
             <strong className="font-semibold tabular-nums">
               {left} de {voting.votesPerPerson}
             </strong>{' '}
-            votos (hasta {voting.maxPerCard} por tarjeta).
+            votos<span className="flat:hidden"> (hasta {voting.maxPerCard} por tarjeta)</span>.
           </>
         ) : (
           <>Ya usaste tus {voting.votesPerPerson} votos.</>
         )}{' '}
-        Nadie ve los votos de los demás hasta que se cierre.
+        <span className="phone:hidden">
+          Nadie ve los votos de los demás hasta que se cierre.
+        </span>
       </p>
-      <p className="mt-1 flex items-center gap-3 text-meta opacity-80">
+      <p className="mt-1 phone:mt-0 flex items-center gap-3 text-meta opacity-80">
         <span className="inline-flex gap-1" aria-hidden>
           {Array.from({ length: voting.votesPerPerson }, (_, i) => (
             <span
