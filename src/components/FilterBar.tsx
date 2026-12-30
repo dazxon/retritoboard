@@ -6,6 +6,7 @@ import { Button } from './ui/Button'
 import { IconButton } from './ui/IconButton'
 import { FIELD } from './ui/field'
 import { cx } from './ui/cx'
+import { usePhone } from '../lib/usePhone'
 
 type UserWithId = RoomUser & { id: string }
 
@@ -18,6 +19,8 @@ type Props = {
   onClearAll: () => void
   // Acciones a la derecha de la barra (p.ej. "+ Columna" para el admin)
   actions?: ReactNode
+  // En celular, el botón de participantes
+  people?: ReactNode
 }
 
 export function FilterBar({
@@ -28,14 +31,16 @@ export function FilterBar({
   onToggleUid,
   onClearAll,
   actions,
+  people,
 }: Props) {
+  const phone = usePhone()
   const hasFilter = search.trim() !== '' || selectedUids.size > 0
   const selectedUsers = users.filter((u) => selectedUids.has(u.id))
 
   return (
     // Una sola fila de alto fijo: el chip de la persona y "Limpiar" entran
     // achicando la búsqueda, sin bajar el tablero
-    <div className="mb-4 h-10 flex-shrink-0 flex items-center gap-2 min-w-0">
+    <div className="mb-4 phone:mb-3 flat:mb-0 flat:flex-1 h-10 flex-shrink-0 flex items-center gap-2 min-w-0">
       <div className="relative flex-1 min-w-24 max-w-sm">
         <Search
           className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-subtle pointer-events-none"
@@ -45,7 +50,7 @@ export function FilterBar({
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar en tarjetas…"
+          placeholder={phone ? 'Buscar…' : 'Buscar en tarjetas…'}
           aria-label="Buscar en tarjetas"
           className={cx(FIELD, 'w-full h-9 pointer-coarse:h-10 pl-9 pr-9 text-sm [&::-webkit-search-cancel-button]:hidden')}
         />
@@ -85,15 +90,18 @@ export function FilterBar({
           size="sm"
           onClick={onClearAll}
           aria-label="Limpiar filtros"
-          className="flex-shrink-0 px-2 sm:px-3"
+          className="phone:hidden flex-shrink-0 px-2 sm:px-3"
         >
           <X />
           <span className="hidden sm:inline">Limpiar filtros</span>
         </Button>
       )}
 
-      {actions && (
-        <div className="ml-auto flex-shrink-0 flex items-center gap-2">{actions}</div>
+      {(people || actions) && (
+        <div className="ml-auto flex-shrink-0 flex items-center gap-2">
+          {people}
+          {actions}
+        </div>
       )}
     </div>
   )

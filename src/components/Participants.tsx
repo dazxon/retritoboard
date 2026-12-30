@@ -5,8 +5,10 @@ import { AdminBadge } from './ui/AdminBadge'
 import { Avatar } from './ui/Avatar'
 import { Button } from './ui/Button'
 import { IconButton } from './ui/IconButton'
+import { Dialog } from './ui/Dialog'
 import { PANEL } from './ui/surface'
 import { cx } from './ui/cx'
+import { usePhone } from '../lib/usePhone'
 
 type UserWithId = RoomUser & { id: string }
 
@@ -52,6 +54,8 @@ export function Participants({
 }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const [collapsed, setCollapsed] = useState(readCollapsed)
+  const phone = usePhone()
+  const [sheet, setSheet] = useState(false)
 
   function toggleCollapsed() {
     setCollapsed((c) => {
@@ -87,63 +91,15 @@ export function Participants({
   const onlineCount = users.filter(isOnline).length
   const anySelected = selectedUids.size > 0
 
-  // Colapsado: una pastilla con caritas y el conteo, para dejarle el ancho al tablero
-  if (collapsed) {
-    const faces = sorted.slice(0, 4)
-    return (
-      <aside className="w-full md:w-auto flex-shrink-0 order-first md:order-none">
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          aria-expanded={false}
-          aria-label="Mostrar participantes"
-          title="Mostrar participantes"
-          className={cx(
-            PANEL,
-            'w-full md:w-auto flex md:flex-col items-center gap-3 md:gap-2 px-3 py-2 md:px-2 md:py-3 text-sm text-ink-muted hover:bg-surface-muted transition',
-          )}
-        >
-          <span className="flex md:flex-col -space-x-1.5 md:space-x-0 md:-space-y-1.5">
-            {faces.map((u) => (
-              <Avatar key={u.id} name={u.name} size="sm" className="ring-2 ring-surface" />
-            ))}
-          </span>
-          <span className="tabular-nums text-meta font-medium">
-            <span className="text-emerald-600 dark:text-emerald-400">{onlineCount}</span>
-            <span className="text-ink-subtle mx-0.5">/</span>
-            <span>{users.length}</span>
-          </span>
-          <span className="md:hidden ml-auto inline-flex items-center gap-1 text-meta">
-            Participantes
-            <ChevronDown className="size-4" aria-hidden />
-          </span>
-        </button>
-      </aside>
-    )
-  }
-
-  return (
-    // En celular va arriba del tablero (cerca del filtro); desde md es una
-    // columna al costado que scrollea sola si hay mucha gente
-    <aside className="w-full md:w-64 flex-shrink-0 order-first md:order-none md:min-h-0">
-      <div className={cx(PANEL, 'p-panel md:max-h-full md:overflow-y-auto')}>
-        <div className="flex items-center gap-2 pl-1.5 mb-0.5">
-          <h2 className="eyebrow flex-1">Participantes</h2>
-          <span className="text-meta tabular-nums text-ink-muted" title="En línea / total">
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium">{onlineCount}</span>
-            <span className="text-ink-subtle mx-0.5">/</span>
-            {users.length}
-          </span>
-          <IconButton
-            label="Ocultar participantes"
-            size="xs"
-            aria-expanded={true}
-            onClick={toggleCollapsed}
-          >
-            <PanelRightClose className="hidden md:block" />
-            <ChevronUp className="md:hidden" />
-          </IconButton>
-        </div>
+  const count = (
+    <span className="tabular-nums text-meta font-medium" title="En línea / total">
+      <span className="text-emerald-600 dark:text-emerald-400">{onlineCount}</span>
+      <span className="text-ink-subtle mx-0.5">/</span>
+      <span>{users.length}</span>
+    </span>
+  )
+  const list = (
+    <>
         <p className="text-meta text-ink-subtle mb-2 pl-1.5">
           Tocá un nombre para filtrar
         </p>
@@ -160,9 +116,12 @@ export function Participants({
               <li key={u.id}>
                 <button
                   type="button"
-                  onClick={() => onToggleUid(u.id)}
+                  onClick={() => {
+                    onToggleUid(u.id)
+                    setSheet(false)
+                  }}
                   className={cx(
-                    'w-full flex items-center gap-2.5 text-left text-sm rounded-control px-1.5 py-1.5 transition',
+                    'w-full flex items-center gap-2.5 text-left text-sm rounded-control px-1.5 py-1.5 phone:min-h-11 transition',
                     selected
                       ? 'bg-primary-50 dark:bg-primary-950/60 ring-1 ring-inset ring-primary-300 dark:ring-primary-800 text-primary-900 dark:text-primary-100'
                       : 'hover:bg-surface-muted',
@@ -208,6 +167,91 @@ export function Participants({
             )
           })}
         </ul>
+    </>
+  )
+
+  // Celular: un botón al lado del buscador, y la lista sube desde abajo
+  if (phone) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setSheet(true)}
+          aria-label="Mostrar participantes"
+          className={cx(PANEL, 'h-10 px-2.5 flex items-center gap-2 text-ink-muted')}
+        >
+          <span className="flex -space-x-1.5">
+            {sorted.slice(0, 2).map((u) => (
+              <Avatar key={u.id} name={u.name} size="sm" className="ring-2 ring-surface" />
+            ))}
+          </span>
+          {count}
+        </button>
+        {sheet && (
+          <Dialog label="Participantes" onClose={() => setSheet(false)} focusPanel className="max-w-md">
+            <div className="px-4 pb-4">
+              <div className="flex items-center gap-2 pl-1.5 mb-0.5">
+                <h2 className="eyebrow flex-1">Participantes</h2>
+                {count}
+              </div>
+              {list}
+            </div>
+          </Dialog>
+        )}
+      </>
+    )
+  }
+
+  // Colapsado: una pastilla con caritas y el conteo, para dejarle el ancho al tablero
+  if (collapsed) {
+    const faces = sorted.slice(0, 4)
+    return (
+      <aside className="w-full md:w-auto flex-shrink-0 order-first md:order-none">
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={false}
+          aria-label="Mostrar participantes"
+          title="Mostrar participantes"
+          className={cx(
+            PANEL,
+            'w-full md:w-auto flex md:flex-col items-center gap-3 md:gap-2 px-3 py-2 md:px-2 md:py-3 text-sm text-ink-muted hover:bg-surface-muted transition',
+          )}
+        >
+          <span className="flex md:flex-col -space-x-1.5 md:space-x-0 md:-space-y-1.5">
+            {faces.map((u) => (
+              <Avatar key={u.id} name={u.name} size="sm" className="ring-2 ring-surface" />
+            ))}
+          </span>
+          {count}
+          <span className="md:hidden ml-auto inline-flex items-center gap-1 text-meta">
+            Participantes
+            <ChevronDown className="size-4" aria-hidden />
+          </span>
+        </button>
+      </aside>
+    )
+  }
+
+  return (
+    // En celular va arriba del tablero (cerca del filtro); desde md es una
+    // columna al costado que scrollea sola si hay mucha gente
+    <aside className="w-full md:w-64 flex-shrink-0 order-first md:order-none md:min-h-0">
+      <div className={cx(PANEL, 'p-panel md:max-h-full md:overflow-y-auto')}>
+        <div className="flex items-center gap-2 pl-1.5 mb-0.5">
+          <h2 className="eyebrow flex-1">Participantes</h2>
+          {count}
+          <IconButton
+            label="Ocultar participantes"
+            size="xs"
+            aria-expanded={true}
+            onClick={toggleCollapsed}
+          >
+            <PanelRightClose className="hidden md:block" />
+            <ChevronUp className="md:hidden" />
+          </IconButton>
+        </div>
+        {list}
         {/* Siempre ocupa su lugar: si apareciera al elegir a alguien, el panel
             crecería y empujaría lo de abajo */}
         <Button

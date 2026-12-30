@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   DndContext,
@@ -36,6 +36,8 @@ import { getActionablesColumn, setColumns } from '../lib/columns'
 import { cardVoteProps, type BoardVoting } from '../lib/voting'
 import { useFilterTransition } from '../lib/useFilterTransition'
 import { useKeepPlace } from '../lib/useKeepPlace'
+import { useDockHeight } from '../lib/useDockHeight'
+import { usePhoneUpright } from '../lib/usePhone'
 
 type CardWithId = Card & { id: string }
 
@@ -62,6 +64,11 @@ function prefersReducedMotion() {
   )
 }
 
+// Hasta dónde llega el encabezado pegado arriba en celular, con aire
+const STICKY_HEADER = 68
+
+const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth')
+
 type Props = {
   roomId: string
   // Va en el subtítulo de la imagen de accionables
@@ -79,6 +86,8 @@ type Props = {
   // Modo presentación: accionables no se filtra por quien presenta
   presenting?: boolean
   voting: BoardVoting | null
+  // Cronómetro, Revelar y demás, para la barra de abajo en celular parado
+  controls?: ReactNode
 }
 
 export function Board({
@@ -95,6 +104,7 @@ export function Board({
   selectedUids,
   presenting = false,
   voting,
+  controls,
 }: Props) {
   const actionablesCol = useMemo(() => getActionablesColumn(columns), [columns])
   const actionablesId = actionablesCol?.id ?? null
@@ -208,9 +218,12 @@ export function Board({
     }
   }
 
-  // Celular: se ve una columna por vez. Los chips de arriba saltan a cada una
-  // y marcan en cuál estás.
+  // Celular parado: se ve una columna por vez. Los chips de abajo saltan a cada
+  // una y marcan en cuál estás.
   const scrollerRef = useRef<HTMLDivElement>(null)
+  const phoneUpright = usePhoneUpright()
+  const dockRef = useRef<HTMLDivElement>(null)
+  useDockHeight(dockRef, phoneUpright)
 
   // Al cambiar de persona, las tarjetas nuevas arrancan desde arriba (el
   // cambio pasa mientras están invisibles, entre la salida y la entrada)
@@ -227,10 +240,42 @@ export function Board({
     )
   }
 
-  function jumpToColumn(columnId: string) {
-    const el = columnEls().find((e) => e.dataset.columnId === columnId)
-    el?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+  // Lleva la página al principio del tablero, si se había bajado
+  function scrollToBoardTop() {
+    const top = scrollerRef.current?.getBoundingClientRect().top ?? 0
+    if (top < STICKY_HEADER) {
+      window.scrollBy({ top: top - STICKY_HEADER, behavior: scrollBehavior() })
+    }
   }
+
+  function jumpToColumn(columnId: string) {
+    const scroller = scrollerRef.current
+    const els = columnEls()
+    const el = els.find((e) => e.dataset.columnId === columnId)
+    if (!scroller || !el) return
+    scroller.scrollTo({
+      left: el.offsetLeft - els[0].offsetLeft,
+      behavior: scrollBehavior(),
+    })
+    scrollToBoardTop()
+  }
+
+  // Al deslizar de una columna larga a una corta la pantalla quedaba vacía: si
+  // no se ve ninguna de sus tarjetas, se sube hasta el principio
+  const onColumnShown = useEffectEvent((columnId: string) => {
+    const el = columnEls().find((e) => e.dataset.columnId === columnId)
+    const last = el?.querySelector('[data-column-cards]')?.lastElementChild
+    if (last && last.getBoundingClientRect().bottom < STICKY_HEADER + 40) scrollToBoardTop()
+  })
+  useEffect(() => {
+    if (!phoneUpright || !visibleColId) return
+    dockRef.current
+      ?.querySelector('[data-chip]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: scrollBehavior() })
+    // Recién cuando el deslizamiento se asentó
+    const t = setTimeout(() => onColumnShown(visibleColId), 250)
+    return () => clearTimeout(t)
+  }, [phoneUpright, visibleColId])
 
   function handleBoardScroll() {
     const scroller = scrollerRef.current
@@ -403,51 +448,20 @@ export function Board({
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div className="flex flex-col md:h-full">
+      <div className="flex flex-col desk:h-full">
         {cardsError && (
           <Banner tone="red" className="mb-4">
             <strong>Error cargando tarjetas:</strong> {cardsError}
           </Banner>
         )}
-        {sortedColumns.length > 1 && (
-          <nav
-            aria-label="Columnas"
-            className="sm:hidden flex gap-1.5 overflow-x-auto -mx-page px-page pb-3 [scrollbar-width:none]"
-          >
-            {sortedColumns.map((col) => {
-              const colors = getColor(col.color ?? 'slate')
-              const active = col.id === activeColId
-              return (
-                <button
-                  key={col.id}
-                  type="button"
-                  onClick={() => jumpToColumn(col.id)}
-                  aria-current={active || undefined}
-                  className={cx(
-                    'flex-shrink-0 flex items-center gap-1.5 h-8 px-3 rounded-full text-meta font-semibold border transition',
-                    active
-                      ? cx(colors.badge, 'border-transparent')
-                      : 'bg-surface border-line text-ink-muted',
-                  )}
-                >
-                  <span className={cx('w-2 h-2 rounded-full', colors.dot)} aria-hidden />
-                  <span className="max-w-[9rem] truncate">{col.title}</span>
-                  <span className="tabular-nums opacity-70">
-                    {cardsByColumn.get(col.id)?.length ?? 0}
-                  </span>
-                </button>
-              )
-            })}
-          </nav>
-        )}
-        {/* Desde md el tablero tiene alto fijo y scrollea adentro: filtrar no
+        {/* En iPad y compu el tablero tiene alto fijo y scrollea adentro: filtrar no
             cambia el alto de la página ni mueve el header o los participantes.
             Grid de una fila de al menos todo el alto: las columnas se estiran
             juntas hasta la más larga y reparten el ancho disponible. */}
         <div
           ref={scrollerRef}
           onScroll={handleBoardScroll}
-          className="md:flex-1 md:min-h-0 grid grid-flow-col auto-cols-[85vw] sm:auto-cols-[minmax(14rem,1fr)] gap-3 lg:gap-4 overflow-x-auto md:overflow-auto pb-4 -mx-page px-page sm:mx-0 sm:px-0 snap-x snap-mandatory scroll-px-page sm:snap-none"
+          className="desk:flex-1 desk:min-h-0 grid grid-flow-col auto-cols-[85vw] sm:auto-cols-[minmax(14rem,1fr)] gap-3 lg:gap-4 overflow-x-auto desk:overflow-auto pb-4 -mx-page px-page sm:mx-0 sm:px-0 snap-x snap-mandatory scroll-px-page sm:snap-none"
         >
           <SortableContext
             items={sortedColumns.map((c) => `column:${c.id}`)}
@@ -494,6 +508,47 @@ export function Board({
           </SortableContext>
         </div>
       </div>
+      {/* Celular parado: todo lo que se maneja queda abajo, a mano */}
+      {phoneUpright && (
+        <div
+          ref={dockRef}
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/90 backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        >
+        {sortedColumns.length > 1 && (
+          <nav
+            aria-label="Columnas"
+            className="flex gap-1.5 overflow-x-auto px-page pt-2 [scrollbar-width:none]"
+          >
+            {sortedColumns.map((col) => {
+              const colors = getColor(col.color ?? 'slate')
+              const active = col.id === activeColId
+              return (
+                <button
+                  key={col.id}
+                  data-chip={active || undefined}
+                  type="button"
+                  onClick={() => jumpToColumn(col.id)}
+                  aria-current={active || undefined}
+                  className={cx(
+                    'flex-shrink-0 flex items-center gap-1.5 h-9 px-3 rounded-full text-meta font-semibold border transition',
+                    active
+                      ? cx(colors.badge, 'border-transparent')
+                      : 'bg-surface border-line text-ink-muted',
+                  )}
+                >
+                  <span className={cx('w-2 h-2 rounded-full', colors.dot)} aria-hidden />
+                  <span className="max-w-[9rem] truncate">{col.title}</span>
+                  <span className="tabular-nums opacity-70">
+                    {cardsByColumn.get(col.id)?.length ?? 0}
+                  </span>
+                </button>
+              )
+            })}
+          </nav>
+        )}
+          <div className="flex items-center gap-1.5 px-page pt-2">{controls}</div>
+        </div>
+      )}
       {/* En el body: así la tarjeta flota por encima de todo y no la recorta
           el scroll del tablero al pasar de una columna a otra */}
       {createPortal(

@@ -37,6 +37,7 @@ Los tokens y para qué es cada uno están en el comentario de arriba de `src/ind
 - Nunca `confirm`, `alert` ni `prompt` del navegador. Lo reversible se hace directo y ofrece «Deshacer» (`showToast`); lo irreversible usa `ui/ConfirmDialog`, con qué se pierde en números reales y el verbo en el botón. Los modales van sobre `ui/Dialog` y las opciones que abre un botón sobre `ui/Picker`: en celular son hojas que suben desde abajo y se cierran con «atrás» o con el dedo.
 - Botones con `ui/Button` (`danger` sólo para confirmar algo irreversible) o `ui/IconButton`; inputs con `FIELD` o `FIELD_BASE`; paneles y lo que flota con `PANEL` y `POPOVER` (`ui/surface.ts`).
 - No hay tailwind-merge: no pasar por `className` una clase que pise otra del mismo tipo (`bg-*`, `text-*`).
+- Tamaños: `phone:` es el celular parado o acostado, `flat:` sólo acostado y `desk:` iPad y compu, donde la sala ocupa justo la pantalla. El alto y el scroll de la sala van con `desk:`, no con `md:` (acostado también es `md`). En JS, `usePhone` y `usePhoneUpright`. Parado, los controles van en la barra de abajo (`Board`), que deja su alto en `--dock`.
 - Las acciones que aparecen al hover se ocultan sólo con `pointer-fine:`, para que en iPad se vean.
 
 ## Permisos (firestore.rules)
