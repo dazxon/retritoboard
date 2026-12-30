@@ -54,3 +54,4 @@ No romper sin avisar:
 - Templates de columnas fuera del MVP: sólo defaults editables (`97dcf25`).
 - App Check no está instalado; se agrega si aparece abuso real (`97dcf25`).
 - Partir el bundle no es urgente: se decidió con unos 200 KB gzip (`97dcf25`); el 2026-12-24 el principal mide unos 297 KB.
+- Sólo web: no lleva app aparte para el celular. Se puede agregar a la pantalla de inicio desde el navegador y abre con su ícono (decidido el 2026-12-30).
